@@ -28,6 +28,10 @@ export interface ScrapedAuctionLot {
   seller: string;
   auctionDate: string;
   isSecondPraca?: boolean;
+  firstPracaDate?: string;
+  firstPracaPrice?: number;
+  secondPracaDate?: string;
+  secondPracaPrice?: number;
   areaM2: number | null;
   acceptsFinancing: boolean;
   occupancy: "Desocupado" | "Ocupado" | "Ver no Edital";
@@ -104,9 +108,11 @@ export function isLotInSecondPraca(lot: {
   }
 
   // 5. Mega Leilões e Portal Zuk com deságio judicial ativo (Art. 891 CPC: deságio de 40% a 60% sobre a avaliação)
+  const isStrictlyJudicial =
+    modalityLower.includes("judicial") && !modalityLower.includes("extrajudicial");
   if (
     (lot.source === "Mega Leilões" || lot.source === "Portal Zuk") &&
-    modalityLower.includes("judicial") &&
+    isStrictlyJudicial &&
     (lot.discountPct || 0) >= 30
   ) {
     return true;

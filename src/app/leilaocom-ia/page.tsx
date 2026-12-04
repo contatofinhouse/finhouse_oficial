@@ -965,6 +965,30 @@ export default function LeilaoComIaPage() {
                 : item.imageUrl,
             lat: safeLat,
             lng: safeLng,
+            minBid:
+              typeof result.minBid === "number" && result.minBid > 0
+                ? result.minBid
+                : item.minBid,
+            marketValue:
+              typeof result.marketValue === "number" && result.marketValue > 0
+                ? result.marketValue
+                : item.marketValue,
+            discountPct:
+              typeof result.discountPct === "number"
+                ? result.discountPct
+                : item.discountPct,
+            isSecondPraca:
+              typeof result.isSecondPraca === "boolean"
+                ? result.isSecondPraca
+                : item.isSecondPraca,
+            modality:
+              typeof result.modality === "string" &&
+              result.modality === "Extrajudicial" &&
+              item.modality.toLowerCase().includes("extrajudicial")
+                ? item.modality
+                : typeof result.modality === "string" && result.modality
+                  ? result.modality
+                  : item.modality,
             riskLevel: result.riskLevel || item.riskLevel,
             riskScore:
               typeof result.riskScore === "number"

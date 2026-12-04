@@ -1,4 +1,12 @@
 import { NextResponse } from "next/server";
+import { isAuctionUpcoming } from "@/lib/leiloes-service";
+
+function parseBRLNumber(raw?: string | null): number {
+  if (!raw) return 0;
+  const cleaned = raw.replace(/[^\d,]/g, "").replace(",", ".");
+  const val = parseFloat(cleaned);
+  return isNaN(val) ? 0 : val;
+}
 
 function stripTags(html: string): string {
   return html
@@ -59,6 +67,10 @@ async function scrapeLotDetailPage(sourceUrl: string) {
             offer.product?.detailedDescription || ""
           }`
         ).slice(0, 7500);
+        const sbLivePrice =
+          typeof offer.price === "number" && offer.price > 0
+            ? Math.round(offer.price)
+            : null;
         return {
           legalText: desc,
           documentsRead,
@@ -66,6 +78,11 @@ async function scrapeLotDetailPage(sourceUrl: string) {
           exactLng: null,
           exactAuctionDate: null,
           lotImage: offer.product?.thumbnailUrl || null,
+          liveMinBid: sbLivePrice,
+          liveMarketValue: null,
+          liveDiscountPct: null,
+          liveIsSecondPraca: null,
+          liveModality: null,
         };
       }
     }
@@ -116,6 +133,11 @@ async function scrapeLotDetailPage(sourceUrl: string) {
       exactLng: null,
       exactAuctionDate: null,
       lotImage: null,
+      liveMinBid: null,
+      liveMarketValue: null,
+      liveDiscountPct: null,
+      liveIsSecondPraca: null,
+      liveModality: null,
     };
   }
 
@@ -236,44 +258,123 @@ async function scrapeLotDetailPage(sourceUrl: string) {
     documentsRead.push({ label: "Página Oficial e Edital", url: sourceUrl });
   }
 
-  // 1. Data oficial e exata de encerramento do lote
+  // 1. Data oficial, praça ativa e lance mínimo em tempo real direto da página do lote
   let exactAuctionDate: string | null = null;
+  let liveMinBid: number | null = null;
+  let liveMarketValue: number | null = null;
+  let liveDiscountPct: number | null = null;
+  let liveIsSecondPraca: boolean | null = null;
+  let liveModality: string | null = null;
 
-  // Portal Zuk: extrai da tag de data de ação do lote
-  const zukActionMatch = html.match(
+  // Portal Zuk: extrai da tag de data e blocos de praça do próprio lote (antes de similares)
+  const zukSemIdx = html.indexOf("semelhantes");
+  const topZukHtml = zukSemIdx > -1 ? html.slice(0, zukSemIdx) : html.slice(0, 45000);
+  const zukActionMatch = topZukHtml.match(
     /class="card-action-item-date"[^>]*>([\s\S]*?)<\/span>/i
   );
   if (zukActionMatch?.[1]) {
     const rawZukDate = stripTags(zukActionMatch[1]).trim();
-    // Normaliza "09/11/26 às 12h18" para "09/11/2026 às 12:18"
     exactAuctionDate = rawZukDate
       .replace(/(\d{2}\/\d{2}\/)(\d{2})(\s*(?:às|as)\s*\d{2})h(\d{2})/i, "$120$2$3:$4")
       .replace(/h(\d{2})/i, ":$1");
   }
 
-  // Mega Leilões: extrai da 2ª ou 1ª praça
-  if (!exactAuctionDate) {
-    const megaSecondMatch = html.match(
-      /class="card-second-instance-date">[\s\S]*?<b>[^<]*<\/b>\s*([^<]+)/i
-    );
-    const megaFirstMatch = html.match(
+  // Mega Leilões: extrai 1ª e 2ª praça em tempo real (cortando antes dos cards de lotes relacionados)
+  const megaCardsIdx = html.indexOf('<div class="card open">');
+  const topMegaHtml = megaCardsIdx > -1 ? html.slice(0, megaCardsIdx) : html;
+  if (sourceUrl.includes("megaleiloes.com.br")) {
+    const megaFirstMatch = topMegaHtml.match(
       /class="card-first-instance-date">[\s\S]*?<b>[^<]*<\/b>\s*([^<]+)/i
     );
-    const megaDate = (megaSecondMatch?.[1] || megaFirstMatch?.[1] || "").trim();
-    if (megaDate) {
-      exactAuctionDate = megaDate.replace(/\s+/g, " ").trim();
+    const megaSecondMatch = topMegaHtml.match(
+      /class="card-second-instance-date">[\s\S]*?<b>[^<]*<\/b>\s*([^<]+)/i
+    );
+    const megaFirstValMatch = topMegaHtml.match(
+      /class="instance\s+first[^"]*"[\s\S]{0,650}?class="card-instance-value">\s*R\$\s*([\d.,]+)/i
+    );
+    const megaSecondValMatch = topMegaHtml.match(
+      /class="card-second-instance-date"[\s\S]{0,650}?class="card-instance-value">\s*R\$\s*([\d.,]+)/i
+    );
+    const megaHeaderPriceMatch = topMegaHtml.match(
+      /class="[^"]*\bprice\b[^"]*"[\s\S]{0,300}?class="value">\s*R\$\s*([\d.,]+)/i
+    );
+    const batchTypeMatch = topMegaHtml.match(/class="batch-type">\s*([^<]+)\s*</i);
+
+    const firstDate = (megaFirstMatch?.[1] || "").replace(/\s+/g, " ").trim();
+    const secondDate = (megaSecondMatch?.[1] || "").replace(/\s+/g, " ").trim();
+    const firstVal = parseBRLNumber(megaFirstValMatch?.[1]);
+    const secondVal = parseBRLNumber(megaSecondValMatch?.[1]);
+    const headerVal = parseBRLNumber(megaHeaderPriceMatch?.[1]);
+    const hasSecond = Boolean(secondDate) && secondVal > 0;
+    const firstPassed =
+      /class="instance\s+first\s+passed"/i.test(topMegaHtml) ||
+      (Boolean(firstDate) && hasSecond && !isAuctionUpcoming(firstDate));
+
+    liveIsSecondPraca = hasSecond && firstPassed;
+    exactAuctionDate = liveIsSecondPraca
+      ? secondDate
+      : firstDate || secondDate || exactAuctionDate;
+
+    if (liveIsSecondPraca) {
+      const activeBid = Math.round(
+        headerVal > 0 && (firstVal <= 0 || headerVal < firstVal * 0.98)
+          ? headerVal
+          : secondVal || headerVal
+      );
+      if (activeBid > 0) {
+        liveMinBid = activeBid;
+        liveMarketValue = Math.round(firstVal > activeBid ? firstVal : activeBid);
+        liveDiscountPct =
+          liveMarketValue > activeBid
+            ? Math.round((1 - activeBid / liveMarketValue) * 100)
+            : 0;
+      }
+    } else if (headerVal > 0 || firstVal > 0) {
+      liveMinBid = Math.round(headerVal || firstVal);
+      if (hasSecond) {
+        liveMarketValue = Math.round(firstVal > liveMinBid ? firstVal : liveMinBid);
+        liveDiscountPct = 0;
+      }
+    }
+
+    if (batchTypeMatch?.[1]) {
+      const bt = batchTypeMatch[1].trim().toLowerCase();
+      if (bt.includes("extrajudicial")) {
+        liveModality = "Extrajudicial";
+      } else if (bt.includes("judicial")) {
+        liveModality = "Leilão Judicial";
+      }
     }
   }
 
-  // Fallback seguro: busca tags card-property-price-data ANTES de qualquer carrossel
-  if (!exactAuctionDate) {
-    const semIdx = html.indexOf("semelhantes");
-    const topHtml = semIdx > -1 ? html.slice(0, semIdx) : html.slice(0, 45000);
+  // Fallback seguro: busca tags card-property-price-data ANTES de qualquer carrossel (Portal Zuk)
+  if (sourceUrl.includes("portalzuk.com.br")) {
     const priceDataMatches = [
-      ...topHtml.matchAll(/class="card-property-price-data"[^>]*>([^<]+)/gi),
-    ];
-    if (priceDataMatches.length > 0) {
-      exactAuctionDate = priceDataMatches[priceDataMatches.length - 1][1].trim();
+      ...topZukHtml.matchAll(/class="card-property-price-data"[^>]*>([^<]+)/gi),
+    ].map((m) => m[1].trim());
+    const priceValMatches = [
+      ...topZukHtml.matchAll(
+        /card-property-price-value">R\$\s*(?:<span[^>]*>)?([\d.,]+)/gi
+      ),
+    ].map((m) => parseBRLNumber(m[1]));
+
+    const zFirstDate = priceDataMatches[0] || "";
+    const zSecondDate = priceDataMatches[1] || "";
+    const zp1 = priceValMatches[0] || 0;
+    const zp2 = priceValMatches[1] || 0;
+    const zFirstOpen =
+      Boolean(zFirstDate) && Boolean(zSecondDate) && isAuctionUpcoming(zFirstDate);
+    if (zp1 > 0) {
+      liveIsSecondPraca = !zFirstOpen && zp2 > 0 && zp2 < zp1;
+      liveMinBid = liveIsSecondPraca ? Math.round(zp2) : Math.round(zp1);
+      liveMarketValue = liveIsSecondPraca ? Math.round(zp1) : liveMinBid;
+      liveDiscountPct =
+        liveIsSecondPraca && liveMarketValue > liveMinBid
+          ? Math.round((1 - liveMinBid / liveMarketValue) * 100)
+          : 0;
+      if (!exactAuctionDate) {
+        exactAuctionDate = zFirstOpen ? zFirstDate : zSecondDate || zFirstDate || null;
+      }
     }
   }
 
@@ -324,6 +425,11 @@ async function scrapeLotDetailPage(sourceUrl: string) {
     exactLng,
     exactAuctionDate,
     lotImage,
+    liveMinBid,
+    liveMarketValue,
+    liveDiscountPct,
+    liveIsSecondPraca,
+    liveModality,
   };
 }
 
@@ -394,12 +500,15 @@ function buildSmartExtractionFromLegalText(
       "Imóvel requer diligência processual para baixa de eventuais gravames na matrícula e protocolo de imissão na posse pós-arrematação.";
   }
 
+  const modalityLower = modality.toLowerCase();
+  const isStrictlyJudicial =
+    modalityLower.includes("judicial") && !modalityLower.includes("extrajudicial");
+
   const acceptsFinancing =
-    lower.includes("financiamento") ||
-    (!modality.toLowerCase().includes("judicial") && !hasAlienacao);
+    lower.includes("financiamento") || (!isStrictlyJudicial && !hasAlienacao);
 
   const paymentRule =
-    lower.includes("parcela") || modality.toLowerCase().includes("judicial")
+    lower.includes("parcela") || isStrictlyJudicial
       ? "À vista ou parcelamento (consulte regras do Art. 895 CPC ou parcelamento do comitente no edital)."
       : "À vista, recursos próprios ou financiamento imobiliário finHouse conforme regras do comitente.";
 
@@ -560,8 +669,8 @@ async function analyzeWithOpenAI(apiKey: string, prompt: string) {
   };
 }
 
-// Cache diário (24h) por lote para garantir consumo mínimo/zero de tokens por visitante
-const DAILY_ANALYSIS_CACHE_TTL = 24 * 60 * 60 * 1000;
+// Cache de 1h por lote para refletir rapidamente viradas de 1ª -> 2ª praça mantendo consumo mínimo de tokens
+const DAILY_ANALYSIS_CACHE_TTL = 60 * 60 * 1000;
 const dailyLotAnalysisCache = new Map<
   string,
   { timestamp: number; payload: Record<string, any> }
@@ -647,7 +756,7 @@ export async function POST(req: Request) {
         : "";
     const apiKey = openRouterKey || geminiKey || openAiKey;
 
-    // 1. Raspa o texto oficial da matrícula/edital, data oficial, foto e os PDFs na página do leiloeiro
+    // 1. Raspa o texto oficial da matrícula/edital, data oficial, valores de praça ao vivo, foto e os PDFs na página do leiloeiro
     const {
       legalText,
       documentsRead,
@@ -655,17 +764,37 @@ export async function POST(req: Request) {
       exactLng,
       exactAuctionDate,
       lotImage,
+      liveMinBid,
+      liveMarketValue,
+      liveDiscountPct,
+      liveIsSecondPraca,
+      liveModality,
     } = await scrapeLotDetailPage(sourceUrl);
+
+    const effectiveModality = liveModality || modality || "";
+    const effectiveMinBid = liveMinBid || minBid || 0;
 
     // 2. Extração factual determinística como base (custo zero de tokens e zero alucinação)
     const factualBase = buildSmartExtractionFromLegalText(
       legalText,
       title || "",
-      modality || "",
+      effectiveModality,
       exactAuctionDate
     );
 
-    // 3. Se houver chave no servidor (.env.local), roda apenas 1x por dia por lote com prompt enxuto e factual
+    const livePricingPatch = {
+      ...(typeof liveMinBid === "number" && liveMinBid > 0 ? { minBid: liveMinBid } : {}),
+      ...(typeof liveMarketValue === "number" && liveMarketValue > 0
+        ? { marketValue: liveMarketValue }
+        : {}),
+      ...(typeof liveDiscountPct === "number" ? { discountPct: liveDiscountPct } : {}),
+      ...(typeof liveIsSecondPraca === "boolean"
+        ? { isSecondPraca: liveIsSecondPraca }
+        : {}),
+      ...(liveModality ? { modality: liveModality } : {}),
+    };
+
+    // 3. Se houver chave no servidor (.env.local), roda com prompt enxuto e factual
     if (apiKey) {
       const compactText = legalText.slice(0, 2200);
       const prompt = `Resuma de forma estritamente factual (sem emitir parecer jurídico opinativo) os dados extraídos deste edital de leilão em JSON:
@@ -680,7 +809,7 @@ export async function POST(req: Request) {
     "lawyerAlert": "Quais certidões e pontos do processo um advogado especialista deve conferir nos autos antes do lance."
   }
 }
-Lote: ${title || ""} | Modalidade: ${modality || ""} | Lance: R$ ${minBid || 0}
+Lote: ${title || ""} | Modalidade: ${effectiveModality} | Lance: R$ ${effectiveMinBid}
 Texto do Edital: """${compactText}"""`;
 
       try {
@@ -694,6 +823,7 @@ Texto do Edital: """${compactText}"""`;
         const finalPayload = {
           ...factualBase,
           ...aiResult,
+          ...livePricingPatch,
           documentsRead,
           exactLat,
           exactLng,
@@ -711,6 +841,7 @@ Texto do Edital: """${compactText}"""`;
 
     const fallbackPayload = {
       ...factualBase,
+      ...livePricingPatch,
       documentsRead,
       exactLat,
       exactLng,

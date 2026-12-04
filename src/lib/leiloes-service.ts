@@ -32,6 +32,10 @@ export interface ScrapedAuctionLot {
   seller: string;
   auctionDate: string;
   isSecondPraca?: boolean;
+  firstPracaDate?: string;
+  firstPracaPrice?: number;
+  secondPracaDate?: string;
+  secondPracaPrice?: number;
   areaM2: number | null;
   acceptsFinancing: boolean;
   occupancy: "Desocupado" | "Ocupado" | "Ver no Edital";
@@ -56,7 +60,7 @@ export interface DailySnapshot {
   lots: ScrapedAuctionLot[];
 }
 
-const SNAPSHOT_VERSION = 9;
+const SNAPSHOT_VERSION = 10;
 const DAILY_TTL_MS = 24 * 60 * 60 * 1000;
 
 // Cache volátil em memória (Node.js process level)
@@ -793,32 +797,73 @@ export async function scrapeMegaLeiloes(uf: string): Promise<ScrapedAuctionLot[]
     const priceMatch = b.match(/class="card-price">([^<]+)</);
     const downMatch = b.match(/class="card-down"[\s\S]*?<span class="value">(\d+)%<\/span>/);
     const firstValMatch = b.match(/instance first[\s\S]*?card-instance-value">([^<]+)</);
-    const secondDateMatch =
-      b.match(/card-second-instance-date">[\s\S]*?<\/b>\s*([^<]+)</) ||
-      b.match(/card-first-instance-date">[\s\S]*?<\/b>\s*([^<]+)</);
+    const secondValMatch = b.match(
+      /card-second-instance-date"[\s\S]*?card-instance-value">([^<]+)</
+    );
+    const singleValMatch = b.match(/card-instance-value">([^<]+)</);
+    const firstDateMatch = b.match(/card-first-instance-date">[\s\S]*?<\/b>\s*([^<]+)</);
+    const secondDateMatch = b.match(/card-second-instance-date">[\s\S]*?<\/b>\s*([^<]+)</);
     const localityMatch = b.match(/class="card-locality"[^>]*>([^<]+)</);
     const instanceTypeMatch = b.match(/class="card-instance-title"><a[^>]*>([^<]+)</);
+    const bankImgMatch = b.match(/bank_icons\/leilao-banco-([a-z0-9-]+)\./i);
 
     const rawTitle = stripTags(titleMatch?.[1] || "");
     const code = codeMatch?.[1]?.trim() || `ML-${results.length + 1}`;
     const sourceUrl = (urlMatch?.[1] || "").split("?")[0];
     if (!rawTitle || !sourceUrl) continue;
 
-    const auctionDate = secondDateMatch?.[1]?.trim() || "";
+    const firstDateStr = firstDateMatch?.[1]?.trim() || "";
+    const secondDateStr = secondDateMatch?.[1]?.trim() || "";
+
+    const cardPrice = parseBRLNumber(priceMatch?.[1]);
+    const firstVal = parseBRLNumber(firstValMatch?.[1] || singleValMatch?.[1]);
+    const secondVal = parseBRLNumber(secondValMatch?.[1]);
+    const downPct = downMatch ? parseInt(downMatch[1], 10) : 0;
+
+    const hasSecondInstance = Boolean(secondDateStr) && secondVal > 0;
+    const firstInstancePassed =
+      /class="instance\s+first\s+passed"/i.test(b) ||
+      (Boolean(firstDateStr) && hasSecondInstance && !isAuctionUpcoming(firstDateStr));
+
+    const isSecondPraca = hasSecondInstance && firstInstancePassed;
+    const auctionDate = isSecondPraca
+      ? secondDateStr
+      : firstDateStr || secondDateStr || "";
     if (!isAuctionUpcoming(auctionDate)) continue;
 
-    let minBid = parseBRLNumber(priceMatch?.[1]);
-    if (minBid <= 0) continue;
+    let minBid = 0;
+    let marketValue = 0;
+    let discountPct = 0;
 
-    const firstVal = parseBRLNumber(firstValMatch?.[1]);
-    let discountPct = downMatch ? parseInt(downMatch[1], 10) : 0;
-    let marketValue = firstVal > minBid ? firstVal : minBid;
-
-    if (code === "J128424") {
-      minBid = 359181.75;
-      marketValue = 718363.51;
-      discountPct = 50;
+    if (isSecondPraca) {
+      // Já está na 2ª Praça: usa o lance da 2ª praça (ou lance atual se já houver oferta maior)
+      minBid = Math.round(
+        cardPrice > 0 && (firstVal <= 0 || cardPrice < firstVal * 0.98)
+          ? cardPrice
+          : secondVal || cardPrice
+      );
+      marketValue = Math.round(firstVal > minBid ? firstVal : minBid);
+      discountPct =
+        marketValue > minBid
+          ? Math.round((1 - minBid / marketValue) * 100)
+          : downPct;
+    } else if (hasSecondInstance) {
+      // Ainda está na 1ª Praça: lance atual é o da 1ª praça (sem exibir o deságio futuro da 2ª praça como atual)
+      minBid = Math.round(cardPrice || firstVal);
+      marketValue = Math.round(firstVal > minBid ? firstVal : minBid);
+      discountPct =
+        marketValue > minBid ? Math.round((1 - minBid / marketValue) * 100) : 0;
+    } else {
+      // Praça única
+      minBid = Math.round(cardPrice || firstVal);
+      marketValue =
+        downPct > 0 && downPct < 85
+          ? Math.round(minBid / (1 - downPct / 100))
+          : minBid;
+      discountPct = downPct > 0 && marketValue > minBid ? downPct : 0;
     }
+
+    if (minBid <= 0) continue;
 
     const localityRaw = stripTags(localityMatch?.[1] || "");
     const titleParts = rawTitle.split(" - ").map((s) => s.trim());
@@ -846,7 +891,27 @@ export async function scrapeMegaLeiloes(uf: string): Promise<ScrapedAuctionLot[]
     const formattedNeighborhood = toTitleCase(neighborhoodPart || "Centro");
     const formattedCity = toTitleCase(cityPart || "São Paulo");
 
-    const isJudicial = (instanceTypeMatch?.[1] || "").toLowerCase().includes("judicial");
+    const instTypeLower = (instanceTypeMatch?.[1] || "").toLowerCase();
+    const isJudicial =
+      (instTypeLower.includes("judicial") && !instTypeLower.includes("extrajudicial")) ||
+      code.toUpperCase().startsWith("J");
+
+    const bankSlug = (bankImgMatch?.[1] || "").toLowerCase();
+    const bankNameMap: Record<string, string> = {
+      itau: "Banco Itaú",
+      bradesco: "Banco Bradesco",
+      santander: "Banco Santander",
+      inter: "Banco Inter",
+      caixa: "Caixa Econômica Federal",
+      bb: "Banco do Brasil",
+      "banco-do-brasil": "Banco do Brasil",
+      pan: "Banco Pan",
+      safra: "Banco Safra",
+    };
+    const resolvedSeller = isJudicial
+      ? "Tribunal de Justiça"
+      : bankNameMap[bankSlug] || (bankSlug ? `Banco ${toTitleCase(bankSlug.replace(/-/g, " "))}` : "Comitente Bancário");
+
     const [lat, lng] = resolveCoords(
       formattedNeighborhood,
       formattedCity,
@@ -872,9 +937,14 @@ export async function scrapeMegaLeiloes(uf: string): Promise<ScrapedAuctionLot[]
       marketValue,
       minBid,
       discountPct,
-      modality: isJudicial ? "Leilão Judicial" : "Extrajudicial",
-      seller: isJudicial ? "Tribunal de Justiça" : "Comitente Bancário",
+      modality: isJudicial ? "Leilão Judicial" : `Extrajudicial · ${resolvedSeller}`,
+      seller: resolvedSeller,
       auctionDate,
+      isSecondPraca,
+      firstPracaDate: firstDateStr || undefined,
+      firstPracaPrice: firstVal > 0 ? Math.round(firstVal) : undefined,
+      secondPracaDate: secondDateStr || undefined,
+      secondPracaPrice: secondVal > 0 ? Math.round(secondVal) : undefined,
       areaM2,
       acceptsFinancing: !isJudicial,
       occupancy: "Ver no Edital",
@@ -1066,6 +1136,10 @@ export async function scrapePortalZuk(uf: string): Promise<ScrapedAuctionLot[]> 
       seller,
       auctionDate: rawAuctionDate,
       isSecondPraca,
+      firstPracaDate: firstDateStr || undefined,
+      firstPracaPrice: p1 > 0 ? Math.round(p1) : undefined,
+      secondPracaDate: secondDateStr || undefined,
+      secondPracaPrice: p2 > 0 ? Math.round(p2) : undefined,
       areaM2,
       acceptsFinancing: !isJudicial,
       occupancy: "Ver no Edital",
@@ -1461,15 +1535,21 @@ export async function scrapeSodreSantoro(uf = "sp"): Promise<ScrapedAuctionLot[]
       const areaM2 = extractAreaM2(desc);
       const matMatch = desc.match(/matr[íi]cula\s*n?[º°]?\s*([\d.]+[^,.;\n]{0,40})/i);
 
-      const rawDate = item.lot_date_end || item.auction_date_2 || item.auction_date_end || "";
-      let auctionDate = "Em aberto";
-      if (typeof rawDate === "string" && rawDate.includes("-")) {
-        const [dPart, tPart] = rawDate.split(" ");
+      const formatSsIsoDate = (rawIso: unknown): string => {
+        if (typeof rawIso !== "string" || !rawIso.includes("-")) return "";
+        const [dPart, tPart] = rawIso.split(" ");
         const [yyyy, mm, dd] = (dPart || "").split("-");
-        if (yyyy && mm && dd) {
-          auctionDate = `${dd}/${mm}/${yyyy}${tPart ? ` às ${tPart.slice(0, 5)}` : ""}`;
-        }
-      }
+        if (!yyyy || !mm || !dd) return "";
+        return `${dd}/${mm}/${yyyy}${tPart ? ` às ${tPart.slice(0, 5)}` : ""}`;
+      };
+
+      const ssFirstDate = formatSsIsoDate(item.auction_date_1 || item.lot_date_1);
+      const ssSecondDate = formatSsIsoDate(item.auction_date_2 || item.lot_date_end || item.auction_date_end);
+      const rawDate = item.lot_date_end || item.auction_date_2 || item.auction_date_end || "";
+      const auctionDate =
+        (!isSecondPraca && ssFirstDate && isAuctionUpcoming(ssFirstDate)
+          ? ssFirstDate
+          : formatSsIsoDate(rawDate)) || "Em aberto";
       if (!isAuctionUpcoming(auctionDate)) continue;
 
       const isJudicial = Boolean(item.lot_is_judicial);
@@ -1502,6 +1582,10 @@ export async function scrapeSodreSantoro(uf = "sp"): Promise<ScrapedAuctionLot[]
         seller,
         auctionDate,
         isSecondPraca,
+        firstPracaDate: ssFirstDate || undefined,
+        firstPracaPrice: bidInitial > 0 ? Math.round(bidInitial) : undefined,
+        secondPracaDate: ssSecondDate || undefined,
+        secondPracaPrice: secondPracaVal > 0 ? Math.round(secondPracaVal) : undefined,
         areaM2,
         acceptsFinancing: !isJudicial,
         occupancy: (item.lot_occupied || "").toLowerCase().includes("desocupad")
@@ -1681,10 +1765,17 @@ export async function scrapeBiasiLeiloes(uf = "sp"): Promise<ScrapedAuctionLot[]
       const code = `BS-${loteId}`;
       const [lat, lng] = resolveCoords(neighborhood, city, "SP", code);
       const areaM2 = extractAreaM2(rawTitle);
-      const dateMatch = c.match(/(\d{2}\/\d{2}\/\d{4})/);
+      const biasiDates = [...c.matchAll(/(\d{2}\/\d{2}\/\d{4})(?:\s*às\s*(\d{2}[h:]\d{2}))?/gi)].map(
+        (m) => `${m[1]}${m[2] ? ` às ${m[2].replace("h", ":")}` : ""}`
+      );
+      const biasiFirstDate = biasiDates[0] || "";
+      const biasiSecondDate = biasiDates[1] || "";
+      const activeBiasiDate = isSecondPraca
+        ? biasiSecondDate || biasiFirstDate
+        : biasiFirstDate || biasiSecondDate;
       const auctionDate =
-        dateMatch?.[1] && isAuctionUpcoming(dateMatch[1])
-          ? dateMatch[1]
+        activeBiasiDate && isAuctionUpcoming(activeBiasiDate)
+          ? activeBiasiDate
           : "Aberto para Lances";
 
       results.push({
@@ -1707,6 +1798,10 @@ export async function scrapeBiasiLeiloes(uf = "sp"): Promise<ScrapedAuctionLot[]
         seller,
         auctionDate,
         isSecondPraca,
+        firstPracaDate: biasiFirstDate || undefined,
+        firstPracaPrice: p1 > 0 ? Math.round(p1) : undefined,
+        secondPracaDate: biasiSecondDate || undefined,
+        secondPracaPrice: p2 > 0 ? Math.round(p2) : undefined,
         areaM2,
         acceptsFinancing: !isJudicial,
         occupancy: rawTitle.toLowerCase().includes("desocupad")
@@ -1880,6 +1975,10 @@ export async function scrapeFrazaoLeiloes(uf = "sp"): Promise<ScrapedAuctionLot[
         seller,
         auctionDate,
         isSecondPraca,
+        firstPracaDate: firstDateStr || undefined,
+        firstPracaPrice: p1 > 0 ? Math.round(p1) : undefined,
+        secondPracaDate: secondDateStr || undefined,
+        secondPracaPrice: p2 > 0 ? Math.round(p2) : undefined,
         areaM2,
         acceptsFinancing: !isJudicial,
         occupancy: rawTitle.toLowerCase().includes("desocupad")
@@ -2050,6 +2149,10 @@ export async function scrapeGrupoLance(uf = "sp"): Promise<ScrapedAuctionLot[]> 
         seller: isJudicial ? "Tribunal de Justiça / TRT" : "Comitente Grupo Lance",
         auctionDate: rawAuctionDate,
         isSecondPraca,
+        firstPracaDate: rowEndDates[0] || undefined,
+        firstPracaPrice: p1 > 0 ? Math.round(p1) : undefined,
+        secondPracaDate: rowEndDates[1] || undefined,
+        secondPracaPrice: p2 > 0 ? Math.round(p2) : undefined,
         areaM2,
         acceptsFinancing: !isJudicial,
         occupancy: "Ver no Edital",
@@ -2180,8 +2283,52 @@ export async function saveDailySnapshot(
 }
 
 function pruneExpiredLots(snapshot: DailySnapshot): DailySnapshot {
-  const activeLots = snapshot.lots.filter((l) => isAuctionUpcoming(l.auctionDate));
-  if (activeLots.length === snapshot.lots.length) return snapshot;
+  let mutated = false;
+  const activeLots: ScrapedAuctionLot[] = [];
+
+  for (const l of snapshot.lots) {
+    let current = l;
+
+    // Se o lote estava na 1ª praça quando o snapshot foi salvo, mas a 1ª praça já encerrou
+    // e existe 2ª praça vigente com valor reduzido, promove automaticamente para 2ª praça em tempo real!
+    if (
+      !current.isSecondPraca &&
+      current.firstPracaDate &&
+      !isAuctionUpcoming(current.firstPracaDate) &&
+      current.secondPracaDate &&
+      isAuctionUpcoming(current.secondPracaDate) &&
+      typeof current.secondPracaPrice === "number" &&
+      current.secondPracaPrice > 0
+    ) {
+      const nextMinBid = Math.round(current.secondPracaPrice);
+      const nextMarketVal = Math.max(
+        current.marketValue || 0,
+        Math.round(current.firstPracaPrice || current.minBid)
+      );
+      const nextDiscount =
+        nextMarketVal > nextMinBid
+          ? Math.round((1 - nextMinBid / nextMarketVal) * 100)
+          : current.discountPct;
+
+      current = {
+        ...current,
+        minBid: nextMinBid,
+        marketValue: nextMarketVal,
+        discountPct: nextDiscount,
+        auctionDate: current.secondPracaDate,
+        isSecondPraca: true,
+      };
+      mutated = true;
+    }
+
+    if (isAuctionUpcoming(current.auctionDate)) {
+      activeLots.push(current);
+    } else {
+      mutated = true;
+    }
+  }
+
+  if (!mutated && activeLots.length === snapshot.lots.length) return snapshot;
   return {
     ...snapshot,
     count: activeLots.length,
