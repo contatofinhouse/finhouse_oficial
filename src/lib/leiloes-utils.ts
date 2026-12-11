@@ -14,6 +14,7 @@ export interface ScrapedAuctionLot {
     | "Caixa";
   sourceUrl: string;
   imageUrl: string;
+  images?: string[];
   title: string;
   address: string;
   neighborhood: string;

@@ -3,208 +3,190 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
-import { Menu, X, User, Instagram, MessageCircle, Megaphone, Building2, ChevronDown, Zap, Gift, BadgeDollarSign, Sparkles } from "lucide-react";
-
-const WHATSAPP_LINK = "https://wa.me/5511955842951";
-const INSTAGRAM_LINK = "https://instagram.com/finhouse_oficial";
+import { Menu, X, User } from "lucide-react";
 
 const NAV_ITEMS = [
-    { label: "Anuncie", href: "/anunciar", icon: Megaphone },
-    { label: "Imóveis", href: "/imoveis", icon: Building2 },
-    { label: "Financiamento", href: "/#financiamento" },
-];
-
-const PARTNER_ITEMS = [
-    { label: "Indicação (Ganhe 1%)", href: "/#indicacao", icon: Gift },
-    { label: "Seja um Parceiro", href: "/parceiros", icon: Zap },
-    { label: "Contas a Receber", href: "/receivables", icon: BadgeDollarSign },
+  { label: "Leilões", href: "/" },
+  { label: "Imóveis", href: "/imoveis" },
+  { label: "Financiamento", href: "/financiamento" },
+  { label: "Parcerias", href: "/parcerias" },
 ];
 
 export default function Header() {
-    const { user, logout } = useAuth();
-    const [mobileOpen, setMobileOpen] = useState(false);
-    const [scrolled, setScrolled] = useState(false);
+  const { user, logout } = useAuth();
+  const pathname = usePathname() || "/";
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
 
-    useEffect(() => {
-        const handler = () => setScrolled(window.scrollY > 10);
-        window.addEventListener("scroll", handler);
-        return () => window.removeEventListener("scroll", handler);
-    }, []);
+  useEffect(() => {
+    const handler = () => setScrolled(window.scrollY > 10);
+    window.addEventListener("scroll", handler);
+    return () => window.removeEventListener("scroll", handler);
+  }, []);
 
-    return (
-        <header
-            className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${scrolled
-                ? "bg-white/95 backdrop-blur-md shadow-[0_1px_0_0_rgba(0,0,0,0.08)]"
-                : "bg-white"
-                }`}
-        >
-            <div className="max-w-[1280px] mx-auto flex items-center justify-between px-6 h-[72px]">
-                {/* Logo */}
-                <Link href="/" className="flex items-center gap-2.5 shrink-0">
-                    <Image src="/logo.png" alt="finHouse" width={32} height={32} className="rounded-lg" />
-                    <span className="text-[19px] font-semibold tracking-[-0.02em] text-[#222]">
-                        finHouse
-                    </span>
-                </Link>
+  const isActive = (href: string) => {
+    if (href === "/") {
+      return pathname === "/" || pathname.startsWith("/leilaocom-ia");
+    }
+    return pathname === href || pathname.startsWith(`${href}/`);
+  };
 
-                {/* Desktop Nav — centered */}
-                <nav className="hidden lg:flex items-center gap-1">
-                    {NAV_ITEMS.map((item) => (
-                        <a
-                            key={item.href}
-                            href={item.href}
-                            className="flex items-center gap-2 px-4 py-2 rounded-full text-[14px] font-medium text-[#717171] hover:text-[#222] hover:bg-[#f7f7f7] transition-all duration-200"
-                        >
-                            {item.icon && <item.icon className="w-4 h-4" />}
-                            {item.label}
-                        </a>
-                    ))}
-                    
-                    {/* Partners Dropdown */}
-                    <div className="relative group">
-                        <button className="flex items-center gap-2 px-4 py-2 rounded-full text-[14px] font-medium text-[#717171] group-hover:text-[#222] group-hover:bg-[#f7f7f7] transition-all duration-200">
-                            Para Parceiros
-                            <ChevronDown className="w-4 h-4 transition-transform group-hover:rotate-180" />
-                        </button>
-                        
-                        <div className="absolute top-full left-1/2 -translate-x-1/2 pt-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200">
-                            <div className="bg-white border border-[#ebebeb] rounded-[24px] shadow-xl p-2 min-w-[240px]">
-                                {PARTNER_ITEMS.map((sub) => (
-                                    <a
-                                        key={sub.href}
-                                        href={sub.href}
-                                        className="flex items-center gap-3 px-4 py-3 rounded-2xl text-[14px] font-medium text-[#717171] hover:text-[#222] hover:bg-[#f7f7f7] transition-all"
-                                    >
-                                        <sub.icon className="w-4 h-4 text-amber-500" />
-                                        {sub.label}
-                                    </a>
-                                ))}
-                            </div>
-                        </div>
-                    </div>
-                </nav>
+  return (
+    <header
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-200 ${
+        scrolled
+          ? "bg-white/95 backdrop-blur-md shadow-[0_1px_0_0_rgba(15,23,42,0.08)]"
+          : "bg-white border-b border-[#E2E8F0]"
+      }`}
+    >
+      <div className="max-w-[1280px] mx-auto flex items-center justify-between px-4 sm:px-6 h-16">
+        <div className="flex items-center gap-6 sm:gap-8">
+          <Link href="/" className="flex items-center gap-2 shrink-0">
+            <Image
+              src="/logo.png"
+              alt="finHouse"
+              width={30}
+              height={30}
+              className="rounded-lg"
+            />
+            <span className="text-[18px] font-bold tracking-[-0.02em] text-[#0F172A]">
+              finHouse
+            </span>
+          </Link>
 
-                {/* Right side */}
-                <div className="hidden lg:flex items-center gap-2">
-                    <a
-                        href={INSTAGRAM_LINK}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="p-2.5 rounded-full text-[#717171] hover:text-[#222] hover:bg-[#f7f7f7] transition-all"
-                        aria-label="Instagram"
-                    >
-                        <Instagram className="w-[18px] h-[18px]" />
-                    </a>
-                    <a
-                        href={WHATSAPP_LINK}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="p-2.5 rounded-full text-[#717171] hover:text-[#222] hover:bg-[#f7f7f7] transition-all"
-                        aria-label="WhatsApp"
-                    >
-                        <MessageCircle className="w-[18px] h-[18px]" />
-                    </a>
-
-                    {/* User menu — Airbnb style */}
-                    {user ? (
-                        <div className="flex items-center gap-2 ml-1">
-                            <Link href="/dashboard">
-                                <div className="flex items-center gap-2 border border-[#ddd] rounded-full py-1.5 px-3 hover:shadow-md transition-shadow cursor-pointer">
-                                    <Menu className="w-4 h-4 text-[#717171]" />
-                                    <div className="w-7 h-7 rounded-full bg-[#222] flex items-center justify-center">
-                                        <span className="text-white text-xs font-semibold">{user.username[0].toUpperCase()}</span>
-                                    </div>
-                                </div>
-                            </Link>
-                            <button
-                                onClick={logout}
-                                className="text-[13px] text-[#717171] hover:text-[#222] hover:underline transition-colors"
-                            >
-                                Sair
-                            </button>
-                        </div>
-                    ) : (
-                        <Link href="/login">
-                            <div className="flex items-center gap-2 border border-[#ddd] rounded-full py-1.5 px-3 hover:shadow-md transition-shadow cursor-pointer">
-                                <Menu className="w-4 h-4 text-[#717171]" />
-                                <div className="w-7 h-7 rounded-full bg-[#717171] flex items-center justify-center">
-                                    <User className="w-4 h-4 text-white" />
-                                </div>
-                            </div>
-                        </Link>
-                    )}
-                </div>
-
-                {/* Mobile hamburger */}
-                <button
-                    className="lg:hidden p-2 rounded-full hover:bg-[#f7f7f7] text-[#222] transition-colors"
-                    onClick={() => setMobileOpen(!mobileOpen)}
-                    aria-label="Menu"
+          <nav className="hidden lg:flex items-center gap-1" aria-label="Navegação principal">
+            {NAV_ITEMS.map((item) => {
+              const active = isActive(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`px-3.5 py-2 rounded-full text-xs font-semibold transition-colors ${
+                    active
+                      ? "bg-[#F1F5F9] text-[#0F2744]"
+                      : "text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC]"
+                  }`}
                 >
-                    {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-                </button>
-            </div>
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
 
-            {/* Mobile menu */}
-            {mobileOpen && (
-                <div className="lg:hidden bg-white border-t border-[#ebebeb] animate-fade-up">
-                    <nav className="flex flex-col p-4 max-w-md mx-auto">
-                        {NAV_ITEMS.map((item) => (
-                            <a
-                                key={item.href}
-                                href={item.href}
-                                onClick={() => setMobileOpen(false)}
-                                className="flex items-center gap-3 px-4 py-3 text-[15px] font-medium text-[#222] hover:bg-[#f7f7f7] rounded-xl transition-colors"
-                            >
-                                {item.icon && <item.icon className="w-5 h-5 text-[#717171]" />}
-                                {item.label}
-                            </a>
-                        ))}
-                        
-                        <div className="mt-2 pt-2 border-t border-[#f0f0f0]">
-                            <p className="px-4 py-2 text-[11px] font-black text-gray-400 uppercase tracking-widest">Para Parceiros</p>
-                            {PARTNER_ITEMS.map((item) => (
-                                <a
-                                    key={item.href}
-                                    href={item.href}
-                                    onClick={() => setMobileOpen(false)}
-                                    className="flex items-center gap-3 px-4 py-3 text-[15px] font-medium text-[#222] hover:bg-[#f7f7f7] rounded-xl transition-colors"
-                                >
-                                    <item.icon className="w-5 h-5 text-amber-500" />
-                                    {item.label}
-                                </a>
-                            ))}
-                        </div>
-                        {user ? (
-                            <Link href="/dashboard" onClick={() => setMobileOpen(false)} className="px-4 py-3 text-[15px] font-medium text-[#222] hover:bg-[#f7f7f7] rounded-xl transition-colors">
-                                Meu Painel
-                            </Link>
-                        ) : (
-                            <Link href="/login" onClick={() => setMobileOpen(false)} className="px-4 py-3 text-[15px] font-medium text-[#222] hover:bg-[#f7f7f7] rounded-xl transition-colors">
-                                Entrar / Login
-                            </Link>
-                        )}
-                        <hr className="my-3 border-[#ebebeb]" />
-                        <a
-                            href={WHATSAPP_LINK}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="mx-4 my-1 py-3 rounded-xl bg-[#25D366] text-white text-center text-[15px] font-semibold hover:bg-[#22c35e] transition-colors flex items-center justify-center gap-2"
-                        >
-                            <MessageCircle className="w-5 h-5 text-white" /> Fale pelo WhatsApp
-                        </a>
-                        {user && (
-                            <button
-                                onClick={() => { logout(); setMobileOpen(false); }}
-                                className="mx-4 mt-2 py-3 rounded-xl border border-red-50 text-[#717171] hover:text-red-500 hover:bg-red-50 transition-colors text-[14px]"
-                            >
-                                Sair da conta
-                            </button>
-                        )}
-                    </nav>
+        <div className="hidden lg:flex items-center gap-2.5">
+          <Link
+            href="/anunciar"
+            className="px-3.5 py-1.5 rounded-full text-xs font-medium text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC] transition-colors"
+          >
+            Anunciar imóvel
+          </Link>
+
+          {user ? (
+            <div className="flex items-center gap-2">
+              <Link
+                href="/dashboard"
+                className="flex items-center gap-2 border border-[#CBD5E1] rounded-full py-1 px-2.5 hover:border-[#0F2744] transition-colors"
+              >
+                <div className="w-6 h-6 rounded-full bg-[#0F2744] flex items-center justify-center">
+                  <span className="text-white text-[11px] font-bold">
+                    {(user.fullName || user.username || "U").charAt(0).toUpperCase()}
+                  </span>
                 </div>
-            )}
-        </header>
-    );
+                <span className="text-xs font-semibold text-[#0F172A]">Conta</span>
+              </Link>
+              <button
+                type="button"
+                onClick={logout}
+                className="text-xs text-[#64748B] hover:text-[#0F172A] cursor-pointer px-1"
+              >
+                Sair
+              </button>
+            </div>
+          ) : (
+            <Link
+              href="/login"
+              className="inline-flex items-center gap-1.5 border border-[#CBD5E1] hover:border-[#0F2744] rounded-full py-1.5 px-3.5 text-xs font-semibold text-[#0F172A] transition-colors"
+            >
+              <User className="w-3.5 h-3.5 text-[#475569]" />
+              <span>Entrar</span>
+            </Link>
+          )}
+        </div>
+
+        <button
+          type="button"
+          className="lg:hidden p-2 rounded-full hover:bg-[#F8FAFC] text-[#0F172A] cursor-pointer"
+          onClick={() => setMobileOpen(!mobileOpen)}
+          aria-label="Abrir menu"
+        >
+          {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+        </button>
+      </div>
+
+      {mobileOpen && (
+        <div className="lg:hidden bg-white border-t border-[#E2E8F0]">
+          <nav className="flex flex-col p-4 space-y-1">
+            {NAV_ITEMS.map((item) => {
+              const active = isActive(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMobileOpen(false)}
+                  className={`px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+                    active
+                      ? "bg-[#F1F5F9] text-[#0F2744]"
+                      : "text-[#334155] hover:bg-[#F8FAFC]"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+            <Link
+              href="/anunciar"
+              onClick={() => setMobileOpen(false)}
+              className="px-3.5 py-2.5 rounded-xl text-sm font-medium text-[#475569] hover:bg-[#F8FAFC]"
+            >
+              Anunciar imóvel
+            </Link>
+            <div className="pt-2 mt-2 border-t border-[#E2E8F0]">
+              {user ? (
+                <div className="flex items-center justify-between px-3.5 py-2">
+                  <Link
+                    href="/dashboard"
+                    onClick={() => setMobileOpen(false)}
+                    className="text-sm font-semibold text-[#0F2744]"
+                  >
+                    Minha conta
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileOpen(false);
+                      logout();
+                    }}
+                    className="text-xs font-medium text-[#64748B]"
+                  >
+                    Sair
+                  </button>
+                </div>
+              ) : (
+                <Link
+                  href="/login"
+                  onClick={() => setMobileOpen(false)}
+                  className="block px-3.5 py-2.5 rounded-xl bg-[#0F2744] text-white text-center text-sm font-semibold"
+                >
+                  Entrar
+                </Link>
+              )}
+            </div>
+          </nav>
+        </div>
+      )}
+    </header>
+  );
 }

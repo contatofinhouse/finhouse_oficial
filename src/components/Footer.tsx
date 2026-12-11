@@ -24,10 +24,11 @@ export default function Footer() {
                         <h4 className="text-[14px] font-semibold text-[#222] mb-4">Navegação</h4>
                         <ul className="space-y-2.5">
                             {[
+                                { label: "Leilões em SP", href: "/" },
                                 { label: "Imóveis", href: "/imoveis" },
-                                { label: "Leilões com IA", href: "/leilaocom-ia" },
-                                { label: "Indicação", href: "/#indicacao" },
-                                { label: "Financiamento", href: "/#financiamento" },
+                                { label: "Financiamento", href: "/financiamento" },
+                                { label: "Parcerias para Leiloeiros", href: "/parcerias" },
+                                { label: "Corretores e Indicação", href: "/parceiros" },
                                 { label: "Painel do Corretor", href: "/login" },
                             ].map((l) => (
                                 <li key={l.label}>
@@ -45,9 +46,19 @@ export default function Footer() {
                                 </a>
                             </li>
                             <li>
+                                <a href="mailto:contatofinhouse@gmail.com" className="text-[14px] text-[#717171] hover:text-[#222] transition-colors break-all">
+                                    contatofinhouse@gmail.com
+                                </a>
+                            </li>
+                            <li>
                                 <a href="https://instagram.com/finhouse_oficial" target="_blank" rel="noopener noreferrer" className="text-[14px] text-[#717171] hover:text-[#222] transition-colors">
                                     @finhouse_oficial
                                 </a>
+                            </li>
+                            <li className="pt-1">
+                                <Link href="/parcerias" className="text-[13px] font-semibold text-[#0F2744] hover:underline">
+                                    Seja um Leiloeiro Parceiro →
+                                </Link>
                             </li>
                         </ul>
                     </div>

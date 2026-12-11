@@ -71,13 +71,34 @@ async function scrapeLotDetailPage(sourceUrl: string) {
           typeof offer.price === "number" && offer.price > 0
             ? Math.round(offer.price)
             : null;
+        const sbImages: string[] = [];
+        if (Array.isArray(offer.product?.galleryJson)) {
+          for (const g of offer.product.galleryJson) {
+            const u =
+              typeof g?.link === "string"
+                ? g.link.trim()
+                : typeof g?.thumbnailUrl === "string"
+                ? g.thumbnailUrl.trim()
+                : "";
+            if (u && (!g.type || g.type === "photo") && !sbImages.includes(u)) {
+              sbImages.push(u);
+            }
+          }
+        }
+        if (
+          offer.product?.thumbnailUrl &&
+          !sbImages.includes(offer.product.thumbnailUrl)
+        ) {
+          sbImages.unshift(offer.product.thumbnailUrl);
+        }
         return {
           legalText: desc,
           documentsRead,
           exactLat: null,
           exactLng: null,
           exactAuctionDate: null,
-          lotImage: offer.product?.thumbnailUrl || null,
+          lotImage: sbImages[0] || offer.product?.thumbnailUrl || null,
+          lotImages: sbImages,
           liveMinBid: sbLivePrice,
           liveMarketValue: null,
           liveDiscountPct: null,
@@ -133,6 +154,7 @@ async function scrapeLotDetailPage(sourceUrl: string) {
       exactLng: null,
       exactAuctionDate: null,
       lotImage: null,
+      lotImages: [] as string[],
       liveMinBid: null,
       liveMarketValue: null,
       liveDiscountPct: null,
@@ -412,11 +434,75 @@ async function scrapeLotDetailPage(sourceUrl: string) {
     legalText = stripTags(safeHtml).slice(0, 6000);
   }
 
-  // Extrai foto oficial de alta resolução (og:image)
+  // Extrai todas as fotos oficiais em alta definição do lote (sem capturar logos/ícones ou lotes relacionados)
+  const lotImages: string[] = [];
+  const addLotImg = (raw?: string | null) => {
+    if (!raw) return;
+    let url = raw.replace(/&amp;/g, "&").trim();
+    if (!url) return;
+    if (url.startsWith("//")) url = `https:${url}`;
+    if (!url.startsWith("http")) return;
+    const low = url.toLowerCase();
+    if (
+      low.includes("logo") ||
+      low.includes("icon") ||
+      low.includes("bank_icons") ||
+      low.includes("avatar") ||
+      low.includes("placeholder") ||
+      low.endsWith(".svg")
+    ) {
+      return;
+    }
+    // Upgrade automático de miniaturas do Mega Leilões para 1024x768
+    url = url.replace(/_(?:320x240|670x380)(\.[a-z]+)$/i, "_1024x768$1");
+    if (!lotImages.includes(url)) {
+      lotImages.push(url);
+    }
+  };
+
+  if (sourceUrl.includes("megaleiloes.com.br")) {
+    for (const m of topMegaHtml.matchAll(/data-mfp-src=["']([^"']+)["']/gi)) {
+      addLotImg(m[1]);
+    }
+    const owlIdx = topMegaHtml.indexOf('class="owl-carousel"');
+    if (owlIdx > -1) {
+      const owlEnd = topMegaHtml.indexOf("</div>", owlIdx + 40);
+      const owlSlice = topMegaHtml.slice(owlIdx, owlEnd > -1 ? owlEnd + 500 : owlIdx + 6000);
+      for (const m of owlSlice.matchAll(/https:\/\/cdn\d*\.megaleiloes\.com\.br\/batches\/[^"'\s>]+/gi)) {
+        addLotImg(m[0]);
+      }
+    }
+  } else if (sourceUrl.includes("portalzuk.com.br")) {
+    for (const m of topZukHtml.matchAll(/https:\/\/imagens\.portalzuk\.com\.br\/(?:detalhe|fotos|imovel)\/[^"'\s>)]+/gi)) {
+      addLotImg(m[0]);
+    }
+  } else if (sourceUrl.includes("frazaoleiloes.com.br")) {
+    const fzCut = html.search(/Outros lotes|Lotes semelhantes/i);
+    const fzSlice = fzCut > -1 ? html.slice(0, fzCut) : html.slice(0, 60000);
+    for (const m of fzSlice.matchAll(/https:\/\/cdn\.frazaoleiloes\.com\.br\/images\/lot\/[^"'\s>)]+/gi)) {
+      addLotImg(m[0]);
+    }
+  } else if (sourceUrl.includes("biasileiloes.com.br")) {
+    const bsCut = html.search(/Outros lotes|Lotes semelhantes/i);
+    const bsSlice = bsCut > -1 ? html.slice(0, bsCut) : html.slice(0, 60000);
+    for (const m of bsSlice.matchAll(/https?:\/\/[^"'\s>)]*biasileiloes[^"'\s>)]*\.(?:jpg|jpeg|png|webp)/gi)) {
+      addLotImg(m[0]);
+    }
+  } else if (sourceUrl.includes("grupolance.com.br")) {
+    const glCut = html.search(/Outros lotes|Lotes semelhantes/i);
+    const glSlice = glCut > -1 ? html.slice(0, glCut) : html.slice(0, 60000);
+    for (const m of glSlice.matchAll(/https?:\/\/[^"'\s>)]*(?:grupolance|cloudfront)[^"'\s>)]*\.(?:jpg|jpeg|png|webp)/gi)) {
+      addLotImg(m[0]);
+    }
+  }
+
+  // Fallback / complemento com og:image de alta resolução
   const ogImageMatch =
     html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i) ||
     html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i);
-  const lotImage = ogImageMatch?.[1]?.trim() || null;
+  addLotImg(ogImageMatch?.[1]);
+
+  const lotImage = lotImages[0] || ogImageMatch?.[1]?.trim() || null;
 
   return {
     legalText: legalText.slice(0, 7500),
@@ -425,6 +511,7 @@ async function scrapeLotDetailPage(sourceUrl: string) {
     exactLng,
     exactAuctionDate,
     lotImage,
+    lotImages: lotImages.slice(0, 20),
     liveMinBid,
     liveMarketValue,
     liveDiscountPct,
@@ -756,7 +843,7 @@ export async function POST(req: Request) {
         : "";
     const apiKey = openRouterKey || geminiKey || openAiKey;
 
-    // 1. Raspa o texto oficial da matrícula/edital, data oficial, valores de praça ao vivo, foto e os PDFs na página do leiloeiro
+    // 1. Raspa o texto oficial da matrícula/edital, data oficial, valores de praça ao vivo, galeria de fotos e os PDFs na página do leiloeiro
     const {
       legalText,
       documentsRead,
@@ -764,6 +851,7 @@ export async function POST(req: Request) {
       exactLng,
       exactAuctionDate,
       lotImage,
+      lotImages,
       liveMinBid,
       liveMarketValue,
       liveDiscountPct,
@@ -828,6 +916,7 @@ Texto do Edital: """${compactText}"""`;
           exactLat,
           exactLng,
           imageUrl: lotImage,
+          images: lotImages,
         };
         dailyLotAnalysisCache.set(sourceUrl, {
           timestamp: now,
@@ -846,6 +935,7 @@ Texto do Edital: """${compactText}"""`;
       exactLat,
       exactLng,
       imageUrl: lotImage,
+      images: lotImages,
     };
 
     dailyLotAnalysisCache.set(sourceUrl, {

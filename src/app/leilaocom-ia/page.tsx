@@ -34,6 +34,9 @@ import {
   User as UserIcon,
   LogOut,
   ChevronDown,
+  ChevronLeft,
+  LayoutGrid,
+  Map as MapIcon,
 } from "lucide-react";
 import type { ScrapedAuctionLot } from "@/app/api/leiloes/route";
 import { slugifyTerm, withFinhouseUtm } from "@/lib/leiloes-utils";
@@ -47,6 +50,10 @@ const formatBRL = (value: number) =>
     currency: "BRL",
     maximumFractionDigits: 0,
   }).format(value);
+
+// Versão leve da miniatura para cards/carrossel (evita baixar 1024x768 em miniaturas de 240px)
+const toCardThumbUrl = (url?: string | null) =>
+  url ? url.replace(/_1024x768(\.[a-z]+)$/i, "_670x380$1") : "";
 
 // Helper para normalizar strings removendo acentos e pontuações
 const normalizeTerm = (val: string) =>
@@ -337,7 +344,18 @@ export default function LeilaoComIaPage() {
 
   // Controle de Visualização Mobile ("feed" = feed vertical contínuo padrão no mobile, "map" = mapa, "detail" = ficha detalhada)
   const [mobileTab, setMobileTab] = useState<"map" | "feed" | "detail">("feed");
+  // Controle de Visualização Desktop ("list" = grade de lotes em lista como landing padrão, "map" = mapa + carrossel)
+  const [desktopViewMode, setDesktopViewMode] = useState<"map" | "list">("list");
   const [sortOrder, setSortOrder] = useState<"discount" | "price_asc">("discount");
+  const [activePhotoIdx, setActivePhotoIdx] = useState(0);
+  const [visibleListCount, setVisibleListCount] = useState(24);
+  const [shouldLoadMap, setShouldLoadMap] = useState(false);
+
+  useEffect(() => {
+    if (!shouldLoadMap && (desktopViewMode === "map" || mobileTab === "map")) {
+      setShouldLoadMap(true);
+    }
+  }, [desktopViewMode, mobileTab, shouldLoadMap]);
 
   // Favoritos & Compartilhamento
   const [favorites, setFavorites] = useState<Record<string, boolean>>({});
@@ -915,6 +933,27 @@ export default function LeilaoComIaPage() {
     return computeLotViability(selectedLot);
   }, [selectedLot]);
 
+  const selectedLotPhotos = useMemo(() => {
+    if (!selectedLot) return [];
+    const list: string[] = [];
+    const addPhoto = (u?: string | null) => {
+      if (!u || typeof u !== "string") return;
+      const upgraded = u.trim().replace(/_(?:320x240|670x380)(\.[a-z]+)$/i, "_1024x768$1");
+      if (upgraded && !list.includes(upgraded)) {
+        list.push(upgraded);
+      }
+    };
+    if (Array.isArray(selectedLot.images)) {
+      selectedLot.images.forEach(addPhoto);
+    }
+    addPhoto(selectedLot.imageUrl);
+    return list;
+  }, [selectedLot?.id, selectedLot?.imageUrl, selectedLot?.images]);
+
+  useEffect(() => {
+    setActivePhotoIdx(0);
+  }, [selectedLot?.id]);
+
   // Busca os dados factuais da página do lote (cacheado por 24h no servidor)
   const triggerDeepAnalysis = async (lot: ScrapedAuctionLot) => {
     if (!lot?.sourceUrl || analyzedCache[lot.id]) return;
@@ -963,6 +1002,10 @@ export default function LeilaoComIaPage() {
               typeof result.imageUrl === "string" && result.imageUrl
                 ? result.imageUrl
                 : item.imageUrl,
+            images:
+              Array.isArray(result.images) && result.images.length > 0
+                ? result.images
+                : item.images,
             lat: safeLat,
             lng: safeLng,
             minBid:
@@ -1038,9 +1081,24 @@ export default function LeilaoComIaPage() {
     }
   }, [selectedLot?.id]);
 
-  // Inicializa Leaflet via CDN com CARTO Voyager (Singleton + ResizeObserver + StrictMode Safe)
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    setVisibleListCount(24);
+  }, [
+    searchQuery,
+    filterCity,
+    filterSource,
+    filterFinancing,
+    filterHighDiscount,
+    filterSecondStageOnly,
+    filterFavoritesOnly,
+    minValue,
+    maxValue,
+    sortOrder,
+  ]);
+
+  // Inicializa Leaflet via CDN sob demanda (somente quando o usuário abre o Mapa)
+  useEffect(() => {
+    if (typeof window === "undefined" || !shouldLoadMap) return;
 
     let cancelled = false;
     let resizeObserver: ResizeObserver | null = null;
@@ -1175,11 +1233,11 @@ export default function LeilaoComIaPage() {
       }
       setMapReady(false);
     };
-  }, []);
+  }, [shouldLoadMap]);
 
-  // Quando o usuário alterna abas no mobile, força recálculo das dimensões do Leaflet sem alterar o zoom atual
+  // Quando o usuário alterna para o mapa (mobile ou desktop), força recálculo das dimensões do Leaflet sem alterar o zoom atual
   useEffect(() => {
-    if (mapReady && mapInstanceRef.current && mobileTab === "map") {
+    if (mapReady && mapInstanceRef.current && (mobileTab === "map" || desktopViewMode === "map")) {
       const fix = () => {
         if (!mapInstanceRef.current || !mapContainerRef.current) return;
         if (
@@ -1199,7 +1257,7 @@ export default function LeilaoComIaPage() {
       setTimeout(fix, 200);
       setTimeout(fix, 500);
     }
-  }, [mobileTab, mapReady]);
+  }, [mobileTab, desktopViewMode, mapReady]);
 
   // Quando os lotes terminam de carregar da API, garante que o mapa permaneça perfeitamente focado em SP
   useEffect(() => {
@@ -1355,138 +1413,101 @@ export default function LeilaoComIaPage() {
 
   return (
     <div className="min-h-screen w-full max-w-[100vw] overflow-x-hidden bg-[#F8FAFC] text-[#0F172A] flex flex-col font-sans antialiased">
-      {/* ─── HEADER INSTITUCIONAL FLUTUANTE (FINHOUSE) ─── */}
+      {/* ─── HEADER UNIFICADO FINHOUSE (OPÇÃO B) ─── */}
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#E2E8F0] shadow-xs transition-shadow">
-        <div className="h-14 sm:h-16 px-3.5 sm:px-6 flex items-center justify-between gap-2 sm:gap-3">
-          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-              {/* Logo Institucional finHouse (mesma tipografia da Home) */}
-              <Link href="/" className="flex items-center gap-1.5 sm:gap-2 shrink-0 group">
-                <Image
-                  src="/logo.png"
-                  alt="finHouse"
-                  width={28}
-                  height={28}
-                  className="rounded-lg sm:w-[30px] sm:h-[30px]"
-                />
-                <span className="text-[16px] sm:text-[19px] font-semibold tracking-[-0.02em] text-[#222222]">
-                  finHouse
-                </span>
-              </Link>
+        <div className="h-14 sm:h-16 px-3.5 sm:px-6 flex items-center justify-between gap-2 sm:gap-4">
+          <div className="flex items-center gap-5 sm:gap-7 min-w-0">
+            {/* Logo Institucional finHouse */}
+            <Link href="/" className="flex items-center gap-2 shrink-0 group">
+              <Image
+                src="/logo.png"
+                alt="finHouse"
+                width={30}
+                height={30}
+                className="rounded-lg"
+              />
+              <span className="text-[17px] sm:text-[19px] font-bold tracking-[-0.02em] text-[#0F172A]">
+                finHouse
+              </span>
+            </Link>
 
-              {/* Divisor Vertical Sutil */}
-              <span className="h-4 sm:h-5 w-px bg-[#E2E8F0]" aria-hidden="true" />
-
-              {/* Sub-brand Logo: leilão com IA (leitura clara sem confundir com .com) */}
+            {/* Navegação Unificada Desktop */}
+            <nav className="hidden lg:flex items-center gap-1" aria-label="Navegação principal">
               <Link
-                href="/leilaocom-ia"
-                className="flex items-center gap-1 sm:gap-1.5 shrink-0 select-none"
-                title="Leilão com Inteligência Artificial — finHouse"
+                href="/"
+                className="px-3.5 py-2 rounded-full text-xs font-bold text-[#0F2744] bg-[#F1F5F9] transition-colors"
               >
-                <span className="text-[15px] sm:text-[18px] tracking-[-0.02em] flex items-baseline">
-                  <span className="font-semibold text-[#222222]">leilão</span>
-                  <span className="font-normal text-[#717171] text-[13px] sm:text-[15px] mx-0.5 sm:mx-1">
-                    com
-                  </span>
-                </span>
-                <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-[#0F2744] text-white text-[10px] sm:text-[12px] font-bold tracking-tight leading-none shadow-2xs">
-                  IA
-                </span>
+                Leilões
               </Link>
-            </div>
-
-            {/* Busca + Botão Menu de Filtro no Desktop */}
-            <div className="hidden xl:flex items-center gap-2">
-              <div className="relative">
-                <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Bairro, CEP ou cidade em SP..."
-                  className="pl-8 pr-3 py-1.5 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-full text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#0F3B78] w-64 transition-colors"
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery("")}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded-full text-[#94A3B8] hover:text-[#0F172A]"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                )}
-              </div>
-
-              {/* Botão de Menu de Filtros no Desktop */}
-              <button
-                type="button"
-                onClick={() => setShowFilterModal(true)}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold border flex items-center gap-1.5 transition-colors cursor-pointer ${activeFilterCount > 0
-                  ? "bg-[#0F2744] text-white border-[#0F2744] shadow-xs"
-                  : "bg-white text-[#334155] border-[#CBD5E1] hover:border-[#0F2744] hover:bg-slate-50"
-                  }`}
+              <Link
+                href="/imoveis"
+                className="px-3.5 py-2 rounded-full text-xs font-medium text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC] transition-colors"
               >
-                <SlidersHorizontal className="w-3.5 h-3.5" />
-                <span>Filtros</span>
-                {activeFilterCount > 0 && (
-                  <span className="w-4 h-4 rounded-full bg-white text-[#0F2744] text-[10px] font-bold flex items-center justify-center">
-                    {activeFilterCount}
-                  </span>
-                )}
-              </button>
-
-              {/* Favoritos Desktop */}
-              <button
-                type="button"
-                onClick={() => setFilterFavoritesOnly(!filterFavoritesOnly)}
-                className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors flex items-center gap-1.5 cursor-pointer ${filterFavoritesOnly
-                  ? "bg-rose-600 text-white border-rose-600 shadow-xs"
-                  : "bg-white text-[#475569] border-[#E2E8F0] hover:border-[#CBD5E1]"
-                  }`}
+                Imóveis
+              </Link>
+              <Link
+                href="/financiamento"
+                className="px-3.5 py-2 rounded-full text-xs font-medium text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC] transition-colors"
               >
-                <Heart
-                  className={`w-3.5 h-3.5 ${filterFavoritesOnly ? "fill-white text-white" : "text-rose-500"
-                    }`}
-                />
-                <span>Salvos ({Object.keys(favorites).length})</span>
-              </button>
-
-              {/* Botão Limpar Tudo se algum filtro estiver ativo */}
-              {activeFilterCount > 0 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFilterFinancing(false);
-                    setFilterHighDiscount(false);
-                    setFilterSecondStageOnly(false);
-                    setFilterCity("");
-                    setFilterSource("");
-                    setFilterFavoritesOnly(false);
-                    setMinValue("");
-                    setMaxValue("");
-                  }}
-                  className="text-xs font-semibold text-rose-600 hover:text-rose-700 underline px-1 cursor-pointer"
-                >
-                  Limpar
-                </button>
-              )}
-            </div>
+                Financiamento
+              </Link>
+              <Link
+                href="/parcerias"
+                className="px-3.5 py-2 rounded-full text-xs font-medium text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC] transition-colors"
+              >
+                Parcerias
+              </Link>
+            </nav>
           </div>
 
-          {/* Ações à Direita: Screener (Desktop) + Menu Minimalista de Conta/Login (Mobile & Desktop) */}
+          {/* Ações à Direita: Switch Mapa/Lista (Desktop) + Screener (Desktop) + Menu Minimalista de Conta/Login */}
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            {/* Switch Desktop: Lista de Lotes vs Mapa */}
+            <div
+              className="hidden lg:inline-flex items-center p-0.5 rounded-full bg-[#F1F5F9] border border-[#E2E8F0]"
+              role="group"
+              aria-label="Alternar visualização entre lista e mapa"
+            >
+              <button
+                type="button"
+                onClick={() => setDesktopViewMode("list")}
+                className={`px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${desktopViewMode === "list"
+                  ? "bg-[#0F2744] text-white shadow-xs"
+                  : "text-[#475569] hover:text-[#0F172A]"
+                  }`}
+              >
+                <LayoutGrid className="w-3.5 h-3.5" />
+                <span>Lista ({filteredLots.length})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setDesktopViewMode("map");
+                  setTimeout(() => {
+                    if (mapInstanceRef.current) {
+                      try {
+                        mapInstanceRef.current.invalidateSize();
+                      } catch { }
+                    }
+                  }, 120);
+                }}
+                className={`px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${desktopViewMode === "map"
+                  ? "bg-[#0F2744] text-white shadow-xs"
+                  : "text-[#475569] hover:text-[#0F172A]"
+                  }`}
+              >
+                <MapIcon className="w-3.5 h-3.5" />
+                <span>Mapa</span>
+              </button>
+            </div>
+
             <Link
               href="/leilaocom-ia/premium"
               className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0F2744] hover:bg-[#0A1B30] text-white font-semibold text-xs transition-colors"
             >
               <BarChart3 className="w-3.5 h-3.5" />
-              <span>Screener &amp; Comparador</span>
+              <span>Screener</span>
             </Link>
-
-            <div className="hidden md:flex items-center gap-1.5 text-xs text-[#64748B]">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
-              <span>Base SP ({updatedAtLabel})</span>
-            </div>
 
             {/* Pílula Única de Conta / Login */}
             <div ref={accountMenuRef} className="relative">
@@ -1634,61 +1655,139 @@ export default function LeilaoComIaPage() {
           </div>
         </div>
 
-        {/* Linha Limpa no Mobile / Tablet: Campo de Busca + Botão de Filtro + Salvos */}
-        <div className="xl:hidden px-3.5 py-2 border-t border-[#F1F5F9] flex items-center gap-2 bg-white">
-          <div className="relative flex-1">
-            <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Buscar bairro, CEP ou cidade em SP..."
-              className="w-full pl-8 pr-7 py-2 text-xs bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#0F3B78]"
-            />
-            {searchQuery && (
+        {/* Barra de Navegação Rápida no Mobile */}
+        <nav
+          className="lg:hidden px-3.5 py-1.5 border-t border-[#F1F5F9] flex items-center gap-1.5 overflow-x-auto bg-white"
+          aria-label="Navegação principal mobile"
+        >
+          <Link
+            href="/"
+            className="px-3 py-1 rounded-full text-[11px] font-bold bg-[#0F2744] text-white shrink-0"
+          >
+            Leilões
+          </Link>
+          <Link
+            href="/imoveis"
+            className="px-3 py-1 rounded-full text-[11px] font-medium bg-[#F8FAFC] text-[#475569] border border-[#E2E8F0] shrink-0"
+          >
+            Imóveis
+          </Link>
+          <Link
+            href="/financiamento"
+            className="px-3 py-1 rounded-full text-[11px] font-medium bg-[#F8FAFC] text-[#475569] border border-[#E2E8F0] shrink-0"
+          >
+            Financiamento
+          </Link>
+          <Link
+            href="/parcerias"
+            className="px-3 py-1 rounded-full text-[11px] font-medium bg-[#F8FAFC] text-[#475569] border border-[#E2E8F0] shrink-0"
+          >
+            Parcerias
+          </Link>
+        </nav>
+
+        {/* Barra Compacta de Busca e Filtros (Desktop & Mobile) */}
+        <div className="px-3.5 sm:px-6 py-2 border-t border-[#F1F5F9] flex items-center justify-between gap-2 bg-white">
+          <div className="flex items-center gap-2 flex-1 min-w-0">
+            <div className="relative flex-1 lg:max-w-sm">
+              <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Buscar bairro, CEP ou cidade em SP..."
+                className="w-full pl-8 pr-7 py-1.5 text-xs bg-[#F8FAFC] border border-[#CBD5E1] rounded-full text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#0F3B78]"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded-full text-[#94A3B8] hover:text-[#0F172A]"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowFilterModal(true)}
+              className={`py-1.5 px-3 rounded-full text-xs font-semibold border flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer ${activeFilterCount > 0
+                ? "bg-[#0F2744] text-white border-[#0F2744] shadow-xs"
+                : "bg-white text-[#334155] border-[#CBD5E1] hover:border-[#0F2744] hover:bg-slate-50"
+                }`}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <span>Filtros</span>
+              {activeFilterCount > 0 && (
+                <span className="w-4 h-4 rounded-full bg-white text-[#0F2744] text-[10px] font-bold flex items-center justify-center">
+                  {activeFilterCount}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setFilterSecondStageOnly(!filterSecondStageOnly)}
+              className={`hidden md:inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium border transition-colors cursor-pointer shrink-0 ${filterSecondStageOnly
+                ? "bg-[#0F2744] text-white border-[#0F2744]"
+                : "bg-white text-[#475569] border-[#E2E8F0] hover:border-[#CBD5E1]"
+                }`}
+            >
+              2ª Praça
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setFilterFinancing(!filterFinancing)}
+              className={`hidden md:inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium border transition-colors cursor-pointer shrink-0 ${filterFinancing
+                ? "bg-[#0F2744] text-white border-[#0F2744]"
+                : "bg-white text-[#475569] border-[#E2E8F0] hover:border-[#CBD5E1]"
+                }`}
+            >
+              Financiável
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setFilterFavoritesOnly(!filterFavoritesOnly)}
+              className={`py-1.5 px-2.5 sm:px-3 rounded-full text-xs font-medium border flex items-center justify-center gap-1.5 shrink-0 transition-colors cursor-pointer ${filterFavoritesOnly
+                ? "bg-rose-600 text-white border-rose-600 shadow-xs"
+                : "bg-white text-[#475569] border-[#CBD5E1] hover:border-rose-400"
+                }`}
+              title="Ver imóveis favoritados"
+            >
+              <Heart
+                className={`w-3.5 h-3.5 ${filterFavoritesOnly ? "fill-white text-white" : "text-rose-500"
+                  }`}
+              />
+              <span className="hidden sm:inline">Salvos ({Object.keys(favorites).length})</span>
+            </button>
+
+            {activeFilterCount > 0 && (
               <button
                 type="button"
-                onClick={() => setSearchQuery("")}
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded-full text-[#94A3B8] hover:text-[#0F172A]"
+                onClick={() => {
+                  setFilterFinancing(false);
+                  setFilterHighDiscount(false);
+                  setFilterSecondStageOnly(false);
+                  setFilterCity("");
+                  setFilterSource("");
+                  setFilterFavoritesOnly(false);
+                  setMinValue("");
+                  setMaxValue("");
+                }}
+                className="hidden sm:inline text-xs font-semibold text-rose-600 hover:text-rose-700 underline px-1 cursor-pointer shrink-0"
               >
-                <X className="w-3.5 h-3.5" />
+                Limpar
               </button>
             )}
           </div>
 
-          {/* Botão Único que Abre o Menu de Filtros (Sem Poluição) */}
-          <button
-            type="button"
-            onClick={() => setShowFilterModal(true)}
-            className={`py-2 px-3 rounded-xl text-xs font-semibold border flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer ${activeFilterCount > 0
-              ? "bg-[#0F2744] text-white border-[#0F2744] shadow-xs"
-              : "bg-white text-[#334155] border-[#CBD5E1] hover:bg-slate-50"
-              }`}
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5" />
-            <span>Filtros</span>
-            {activeFilterCount > 0 && (
-              <span className="w-4 h-4 rounded-full bg-white text-[#0F2744] text-[10px] font-bold flex items-center justify-center">
-                {activeFilterCount}
-              </span>
-            )}
-          </button>
-
-          {/* Botão Rápido de Salvos */}
-          <button
-            type="button"
-            onClick={() => setFilterFavoritesOnly(!filterFavoritesOnly)}
-            className={`p-2 rounded-xl border flex items-center justify-center shrink-0 transition-colors cursor-pointer ${filterFavoritesOnly
-              ? "bg-rose-600 text-white border-rose-600 shadow-xs"
-              : "bg-white text-[#475569] border-[#CBD5E1] hover:border-rose-400"
-              }`}
-            title="Ver imóveis favoritados"
-          >
-            <Heart
-              className={`w-4 h-4 ${filterFavoritesOnly ? "fill-white text-white" : "text-rose-500"
-                }`}
-            />
-          </button>
+          <div className="hidden lg:flex items-center gap-2 shrink-0 text-xs text-[#64748B]">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+            <span>Base SP ({updatedAtLabel})</span>
+          </div>
         </div>
       </header>
 
@@ -1747,13 +1846,317 @@ export default function LeilaoComIaPage() {
 
       {/* ─── WORKSPACE SPLIT-VIEW: MAPA INTERATIVO + PAINEL DO LOTE ─── */}
       <div className="grid grid-cols-1 lg:grid-cols-12 w-full max-w-full min-h-[calc(100vh-64px)] flex-1">
-        {/* COLUNA ESQUERDA: MAPA INTERATIVO + SELETOR DE LOTES */}
+        {/* COLUNA ESQUERDA: MAPA INTERATIVO OU LISTA DE LOTES (DESKTOP) */}
         <div
           className={`w-full max-w-full min-w-0 overflow-hidden lg:col-span-7 relative flex-col border-b lg:border-b-0 lg:border-r border-[#E2E8F0] ${mobileTab === "map" ? "flex" : "hidden lg:flex"
             }`}
         >
+          {/* MODO LISTA NO DESKTOP (GRADE 2 COLUNAS COM SCROLL DEDICADO) */}
+          {desktopViewMode === "list" && (
+            <div className="hidden lg:flex flex-col h-[calc(100vh-64px)] bg-[#F8FAFC]">
+              {/* Barra Superior da Lista Desktop */}
+              <div className="px-4 py-3 bg-white border-b border-[#E2E8F0] flex items-center justify-between gap-3 shrink-0">
+                <div className="min-w-0">
+                  <div className="text-sm font-bold text-[#0F172A]">
+                    {filteredLots.length} imóveis em leilão em SP
+                  </div>
+                  <div className="text-[11px] text-[#64748B]">
+                    Clique em qualquer lote para abrir a ficha e o dossiê ao lado
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <select
+                    value={sortOrder}
+                    onChange={(e) =>
+                      setSortOrder(e.target.value as "discount" | "price_asc")
+                    }
+                    className="text-xs font-medium bg-[#F8FAFC] border border-[#CBD5E1] rounded-lg px-2.5 py-1.5 text-[#0F172A] focus:outline-none focus:border-[#0F3B78] cursor-pointer"
+                    aria-label="Ordenar lotes"
+                  >
+                    <option value="discount">Maior desconto</option>
+                    <option value="price_asc">Menor lance mínimo</option>
+                  </select>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDesktopViewMode("map");
+                      setTimeout(() => {
+                        if (mapInstanceRef.current) {
+                          try {
+                            mapInstanceRef.current.invalidateSize();
+                          } catch { }
+                        }
+                      }, 120);
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-[#CBD5E1] text-xs font-semibold text-[#0F2744] flex items-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <MapIcon className="w-3.5 h-3.5 text-[#0F3B78]" />
+                    <span>Ver no Mapa</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Grade de Lotes no Desktop */}
+              <div className="flex-1 overflow-y-auto p-4">
+                {loadingLots ? (
+                  <div className="flex items-center justify-center h-64 text-xs font-semibold text-[#0F3B78] gap-2">
+                    <RefreshCw className="w-4 h-4 animate-spin" />
+                    Carregando leilões em SP...
+                  </div>
+                ) : filteredLots.length === 0 ? (
+                  <div className="bg-white rounded-2xl border border-[#E2E8F0] p-8 text-center space-y-2">
+                    <p className="text-sm font-bold text-[#0F172A]">
+                      Nenhum lote encontrado com esses filtros
+                    </p>
+                    <p className="text-xs text-[#64748B]">
+                      Tente limpar a busca ou ajustar o valor máximo / cidade selecionada.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-3.5 pb-6 max-w-4xl mx-auto">
+                    {filteredLots.slice(0, visibleListCount).map((lot) => {
+                      const active = lot.id === selectedLot?.id;
+                      const cardViability = computeLotViability(lot);
+                      return (
+                        <div
+                          key={lot.id}
+                          onClick={() => {
+                            hasUserInteractedRef.current = true;
+                            setSelectedId(lot.id);
+                          }}
+                          className={`group bg-white rounded-2xl border p-3 transition-all cursor-pointer flex flex-row gap-4 ${active
+                            ? "border-[#0F2744] ring-2 ring-[#0F2744]/15 shadow-md"
+                            : "border-[#E2E8F0] hover:border-[#CBD5E1] hover:shadow-sm"
+                            }`}
+                        >
+                          {/* Foto horizontal estilo Airbnb com proporção 4:3 */}
+                          <div className="relative w-52 xl:w-60 aspect-[4/3] rounded-xl overflow-hidden bg-slate-100 shrink-0 self-start">
+                            {lot.imageUrl ? (
+                              <img
+                                src={toCardThumbUrl(lot.imageUrl)}
+                                alt={lot.title}
+                                className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                                loading="lazy"
+                                decoding="async"
+                                onError={(e) => {
+                                  const el = e.currentTarget;
+                                  if (el.src.includes("_670x380.")) {
+                                    el.src = el.src.replace("_670x380.", "_320x240.");
+                                  } else {
+                                    el.style.display = "none";
+                                  }
+                                }}
+                              />
+                            ) : (
+                              <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200 text-slate-400">
+                                <Landmark className="w-8 h-8 stroke-[1.5]" />
+                                <span className="text-[11px] font-medium mt-1">
+                                  Foto oficial no edital
+                                </span>
+                              </div>
+                            )}
+
+                            {/* Badges superiores */}
+                            <div className="absolute top-2.5 left-2.5 right-2.5 flex items-start justify-between gap-1.5 pointer-events-none">
+                              <div className="flex flex-wrap items-center gap-1.5 pointer-events-auto">
+                                {lot.discountPct > 0 && (
+                                  <span className="bg-emerald-600/95 backdrop-blur-md text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full shadow-sm whitespace-nowrap">
+                                    -{lot.discountPct}% OFF
+                                  </span>
+                                )}
+                                <span className="bg-slate-900/75 backdrop-blur-md text-white text-[10px] font-medium px-2 py-0.5 rounded-full shadow-sm">
+                                  {lot.source}
+                                </span>
+                              </div>
+
+                              <button
+                                type="button"
+                                onClick={(e) => toggleFavorite(lot.id, e)}
+                                className="w-8 h-8 rounded-full bg-white/90 hover:bg-white flex items-center justify-center shadow-sm cursor-pointer pointer-events-auto shrink-0 transition-transform active:scale-90"
+                                title={
+                                  favorites[lot.id]
+                                    ? "Remover dos favoritos"
+                                    : "Salvar nos favoritos"
+                                }
+                              >
+                                <Heart
+                                  className={`w-4 h-4 ${favorites[lot.id]
+                                    ? "fill-rose-500 text-rose-500"
+                                    : "text-[#0F172A] hover:text-rose-500"
+                                    }`}
+                                />
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* Conteúdo à direita estilo Airbnb */}
+                          <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5">
+                            <div className="space-y-1.5">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs text-[#64748B] truncate">
+                                  {lot.modality} · Lote {lot.code}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={(e) => handleShare(lot, e)}
+                                  className="p-1.5 rounded-full hover:bg-slate-100 text-[#64748B] hover:text-[#0F172A] transition-colors cursor-pointer shrink-0"
+                                  title="Compartilhar imóvel"
+                                >
+                                  <Share2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+
+                              <h3 className="text-[15px] font-bold text-[#0F172A] line-clamp-1 leading-snug">
+                                {lot.title}
+                              </h3>
+
+                              <div className="text-xs text-[#475569] truncate">
+                                {lot.address}
+                              </div>
+
+                              {/* Linha sutil divisória estilo Airbnb + metadados */}
+                              <div className="w-8 h-px bg-[#E2E8F0] my-1.5" />
+
+                              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#64748B]">
+                                {lot.areaM2 && (
+                                  <span className="font-medium text-[#334155]">
+                                    {lot.areaM2} m²
+                                  </span>
+                                )}
+                                <span>
+                                  {isLotSecondStage(lot) ? "2ª Praça" : "1ª Praça"}
+                                </span>
+                                <span>
+                                  {lot.acceptsFinancing
+                                    ? "Financiável"
+                                    : "Recursos próprios"}
+                                </span>
+                                <span>
+                                  Encerra: {lot.auctionDate || "Ver no Edital"}
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* Rodapé do card: ROI + Preço + Ações */}
+                            <div className="pt-2.5 flex items-end justify-between gap-3">
+                              <div
+                                onClick={(e) => {
+                                  if (!hasActiveUserTrial) openDossieModal(lot.id, e);
+                                }}
+                                className="px-2.5 py-1.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] inline-flex items-center gap-3 text-[11px]"
+                              >
+                                {hasActiveUserTrial ? (
+                                  <>
+                                    <span className="text-[#475569]">
+                                      ROI{" "}
+                                      <strong className="text-emerald-700 font-bold">
+                                        +{cardViability.netRoiPct}%
+                                      </strong>
+                                    </span>
+                                    <span className="text-[#CBD5E1]">|</span>
+                                    <span className="text-[#475569]">
+                                      Teto{" "}
+                                      <strong className="text-[#0F2744] font-bold">
+                                        {formatBRL(cardViability.maxRecommendedBid)}
+                                      </strong>
+                                    </span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <span className="flex items-center gap-1 text-[#475569]">
+                                      <Lock className="w-3 h-3 text-[#0F2744] shrink-0" />
+                                      <span>ROI e Lance Teto</span>
+                                    </span>
+                                    <span className="font-semibold text-emerald-700">
+                                      15d grátis
+                                    </span>
+                                  </>
+                                )}
+                              </div>
+
+                              <div className="flex items-end gap-3 shrink-0">
+                                <div className="text-right">
+                                  {lot.marketValue > lot.minBid && (
+                                    <div className="text-[11px] text-[#94A3B8] line-through leading-none">
+                                      {formatBRL(lot.marketValue)}
+                                    </div>
+                                  )}
+                                  <div className="text-base font-bold text-[#0F172A] leading-tight mt-0.5">
+                                    {lot.minBid > 0
+                                      ? formatBRL(lot.minBid)
+                                      : "Ver Edital"}
+                                  </div>
+                                  <div className="text-[10px] text-[#64748B]">
+                                    lance mínimo
+                                  </div>
+                                </div>
+
+                                <div className="flex items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      hasUserInteractedRef.current = true;
+                                      setSelectedId(lot.id);
+                                      setDesktopViewMode("map");
+                                      setTimeout(() => {
+                                        if (mapInstanceRef.current) {
+                                          try {
+                                            mapInstanceRef.current.invalidateSize();
+                                            if (
+                                              Number.isFinite(lot.lat) &&
+                                              Number.isFinite(lot.lng)
+                                            ) {
+                                              mapInstanceRef.current.setView(
+                                                [lot.lat, lot.lng],
+                                                14,
+                                                { animate: false }
+                                              );
+                                            }
+                                          } catch { }
+                                        }
+                                      }, 140);
+                                    }}
+                                    className="p-2 rounded-xl border border-[#CBD5E1] text-[#0F2744] hover:bg-slate-50 transition-colors cursor-pointer"
+                                    title="Localizar no mapa"
+                                  >
+                                    <MapPin className="w-4 h-4 text-[#0F3B78]" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => openDossieModal(lot.id, e)}
+                                    className="px-3.5 py-2 rounded-xl bg-[#0F2744] hover:bg-[#0A1B30] text-white text-xs font-bold flex items-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
+                                  >
+                                    <span>Ver Dossiê</span>
+                                    <ChevronRight className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+
+                    {filteredLots.length > visibleListCount && (
+                      <button
+                        type="button"
+                        onClick={() => setVisibleListCount((c) => c + 24)}
+                        className="w-full py-3 rounded-xl bg-white hover:bg-slate-50 border border-[#CBD5E1] text-xs font-bold text-[#0F2744] transition-colors cursor-pointer"
+                      >
+                        Carregar mais imóveis ({filteredLots.length - visibleListCount} restantes)
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Palco dedicado do Mapa com altura explícita no Mobile e flex-1 no Desktop */}
-          <div className="relative w-full h-[58vh] min-h-[400px] lg:h-auto lg:flex-1 lg:min-h-[600px] overflow-hidden bg-[#E2E8F0]">
+          <div className={`relative w-full h-[58vh] min-h-[400px] lg:h-auto lg:flex-1 lg:min-h-[600px] overflow-hidden bg-[#E2E8F0] ${desktopViewMode === "list" ? "lg:hidden" : ""}`}>
             <div
               ref={mapContainerRef}
               className="w-full h-full z-10"
@@ -1808,10 +2211,11 @@ export default function LeilaoComIaPage() {
             </div>
           </div>
 
-          {/* Carrossel Inferior de Lotes no Mapa com Fotos Reais (Estilo Airbnb / QuintoAndar) */}
-          <div className="w-full max-w-full bg-white border-t border-[#E2E8F0] px-3 py-2.5 z-20 overflow-x-auto">
+          {/* Carrossel Inferior de Lotes no Mapa (renderizado somente quando o mapa está ativo) */}
+          {(desktopViewMode === "map" || mobileTab === "map") && (
+          <div className={`w-full max-w-full bg-white border-t border-[#E2E8F0] px-3 py-2.5 z-20 overflow-x-auto ${desktopViewMode === "list" ? "lg:hidden" : ""}`}>
             <div className="flex items-center gap-2.5">
-              {filteredLots.map((lot) => {
+              {filteredLots.slice(0, 40).map((lot) => {
                 const active = lot.id === selectedLot?.id;
                 const dist = lotDistances[lot.id];
                 return (
@@ -1833,10 +2237,11 @@ export default function LeilaoComIaPage() {
                     <div className="relative w-20 h-20 rounded-xl overflow-hidden bg-slate-200 shrink-0">
                       {lot.imageUrl ? (
                         <img
-                          src={lot.imageUrl}
+                          src={toCardThumbUrl(lot.imageUrl)}
                           alt={lot.title}
                           className="w-full h-full object-cover"
                           loading="lazy"
+                          decoding="async"
                           onError={(e) => {
                             (e.currentTarget as HTMLElement).style.display = "none";
                           }}
@@ -1919,6 +2324,7 @@ export default function LeilaoComIaPage() {
               })}
             </div>
           </div>
+          )}
         </div>
 
         {/* COLUNA DIREITA: FEED DE IMÓVEIS (MOBILE) OU DETALHES DO LOTE (DESKTOP & MOBILE DETAIL) */}
@@ -1967,7 +2373,7 @@ export default function LeilaoComIaPage() {
               </div>
 
               {/* Lista Vertical de Cards no Feed */}
-              {filteredLots.map((lot, idx) => {
+              {filteredLots.slice(0, visibleListCount).map((lot, idx) => {
                 const cardViability = computeLotViability(lot);
                 return (
                   <React.Fragment key={lot.id}>
@@ -1979,10 +2385,11 @@ export default function LeilaoComIaPage() {
                       <div className="relative h-48 sm:h-52 w-full bg-slate-100">
                         {lot.imageUrl ? (
                           <img
-                            src={lot.imageUrl}
+                            src={toCardThumbUrl(lot.imageUrl)}
                             alt={lot.title}
                             className="w-full h-full object-cover"
                             loading="lazy"
+                            decoding="async"
                             onError={(e) => {
                               (e.currentTarget as HTMLElement).style.display = "none";
                             }}
@@ -2203,6 +2610,16 @@ export default function LeilaoComIaPage() {
                   </React.Fragment>
                 );
               })}
+
+              {filteredLots.length > visibleListCount && (
+                <button
+                  type="button"
+                  onClick={() => setVisibleListCount((c) => c + 24)}
+                  className="w-full py-3 rounded-xl bg-white hover:bg-slate-50 border border-[#CBD5E1] text-xs font-bold text-[#0F2744] transition-colors cursor-pointer"
+                >
+                  Carregar mais imóveis ({filteredLots.length - visibleListCount} restantes)
+                </button>
+              )}
             </div>
           )}
 
@@ -2233,67 +2650,142 @@ export default function LeilaoComIaPage() {
             {selectedLot && viability ? (
               <>
                 <div className="p-4 sm:p-6 flex-1 space-y-5">
-                  {/* 1. Foto Limpa (Sem Texto Repetido embaixo) */}
-                  <div className="relative w-full h-52 sm:h-60 rounded-2xl overflow-hidden bg-slate-100 border border-[#E2E8F0]">
-                    {selectedLot.imageUrl ? (
-                      <img
-                        src={selectedLot.imageUrl}
-                        alt={selectedLot.title}
-                        className="w-full h-full object-cover"
-                        loading="eager"
-                        onError={(e) => {
-                          (e.currentTarget as HTMLElement).style.display = "none";
-                        }}
-                      />
-                    ) : (
-                      <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200 text-slate-400">
-                        <Landmark className="w-10 h-10 stroke-[1.5]" />
-                        <span className="text-xs font-medium mt-1">Foto oficial no edital</span>
-                      </div>
-                    )}
+                  {/* 1. Galeria de Fotos em Alta Definição (Proporção 4:3 sem esticar) */}
+                  <div className="space-y-2">
+                    <div className="relative w-full aspect-[4/3] max-h-[340px] rounded-2xl overflow-hidden bg-[#F1F5F9] border border-[#E2E8F0]">
+                      {selectedLotPhotos.length > 0 ? (
+                        <img
+                          key={selectedLotPhotos[activePhotoIdx] || selectedLotPhotos[0]}
+                          src={selectedLotPhotos[activePhotoIdx] || selectedLotPhotos[0]}
+                          alt={`${selectedLot.title} - Foto ${activePhotoIdx + 1}`}
+                          className="w-full h-full object-contain bg-[#0F172A]/5"
+                          loading="eager"
+                          onError={(e) => {
+                            const el = e.currentTarget;
+                            if (el.src.includes("_1024x768.")) {
+                              el.src = el.src.replace("_1024x768.", "_670x380.");
+                            } else if (el.src.includes("_670x380.")) {
+                              el.src = el.src.replace("_670x380.", "_320x240.");
+                            } else {
+                              el.style.display = "none";
+                            }
+                          }}
+                        />
+                      ) : (
+                        <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200 text-slate-400">
+                          <Landmark className="w-10 h-10 stroke-[1.5]" />
+                          <span className="text-xs font-medium mt-1">Foto oficial no edital</span>
+                        </div>
+                      )}
 
-                    <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
-                      <div className="flex items-center gap-1.5 pointer-events-auto">
-                        {selectedLot.discountPct > 0 && (
-                          <span className="bg-emerald-600/95 backdrop-blur-md text-white text-xs font-bold px-3 py-1 rounded-full shadow-sm whitespace-nowrap">
-                            -{selectedLot.discountPct}% OFF
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="flex items-center gap-1.5 pointer-events-auto">
-                        <button
-                          type="button"
-                          onClick={(e) => handleShare(selectedLot, e)}
-                          className="h-8 px-3 rounded-full bg-white/95 hover:bg-white backdrop-blur-md text-[#0F172A] flex items-center gap-1.5 shadow-sm active:scale-95 transition-all cursor-pointer text-xs font-semibold"
-                          title="Compartilhar imóvel"
-                        >
-                          <Share2 className="w-3.5 h-3.5 text-[#0F3B78]" />
-                          <span className="hidden sm:inline">Compartilhar</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={(e) => toggleFavorite(selectedLot.id, e)}
-                          className="h-8 px-3 rounded-full bg-white/95 hover:bg-white backdrop-blur-md flex items-center gap-1.5 shadow-sm active:scale-95 transition-all cursor-pointer text-xs font-semibold"
-                          title={favorites[selectedLot.id] ? "Remover dos favoritos" : "Salvar nos favoritos"}
-                        >
-                          <Heart
-                            className={`w-4 h-4 transition-colors ${favorites[selectedLot.id]
-                              ? "fill-rose-500 text-rose-500"
-                              : "text-[#0F172A] hover:text-rose-500"
-                              }`}
-                          />
-                          <span
-                            className={`hidden sm:inline ${favorites[selectedLot.id]
-                              ? "text-rose-600 font-bold"
-                              : "text-[#0F172A]"
-                              }`}
+                      {/* Navegação da Galeria (quando houver 2+ fotos) */}
+                      {selectedLotPhotos.length > 1 && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setActivePhotoIdx((prev) =>
+                                prev === 0 ? selectedLotPhotos.length - 1 : prev - 1
+                              )
+                            }
+                            className="absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 hover:bg-white text-[#0F172A] shadow-md flex items-center justify-center cursor-pointer transition-all"
+                            aria-label="Foto anterior"
                           >
-                            {favorites[selectedLot.id] ? "Salvo" : "Salvar"}
+                            <ChevronLeft className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setActivePhotoIdx((prev) =>
+                                prev === selectedLotPhotos.length - 1 ? 0 : prev + 1
+                              )
+                            }
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 hover:bg-white text-[#0F172A] shadow-md flex items-center justify-center cursor-pointer transition-all"
+                            aria-label="Próxima foto"
+                          >
+                            <ChevronRight className="w-4 h-4" />
+                          </button>
+                          <span className="absolute bottom-2.5 right-2.5 bg-slate-900/75 backdrop-blur-sm text-white text-[11px] font-semibold px-2.5 py-0.5 rounded-full">
+                            {activePhotoIdx + 1} / {selectedLotPhotos.length}
                           </span>
-                        </button>
+                        </>
+                      )}
+
+                      <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
+                        <div className="flex items-center gap-1.5 pointer-events-auto">
+                          {selectedLot.discountPct > 0 && (
+                            <span className="bg-emerald-600/95 backdrop-blur-md text-white text-xs font-bold px-3 py-1 rounded-full shadow-sm whitespace-nowrap">
+                              -{selectedLot.discountPct}% OFF
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-1.5 pointer-events-auto">
+                          <button
+                            type="button"
+                            onClick={(e) => handleShare(selectedLot, e)}
+                            className="h-8 px-3 rounded-full bg-white/95 hover:bg-white backdrop-blur-md text-[#0F172A] flex items-center gap-1.5 shadow-sm active:scale-95 transition-all cursor-pointer text-xs font-semibold"
+                            title="Compartilhar imóvel"
+                          >
+                            <Share2 className="w-3.5 h-3.5 text-[#0F3B78]" />
+                            <span className="hidden sm:inline">Compartilhar</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => toggleFavorite(selectedLot.id, e)}
+                            className="h-8 px-3 rounded-full bg-white/95 hover:bg-white backdrop-blur-md flex items-center gap-1.5 shadow-sm active:scale-95 transition-all cursor-pointer text-xs font-semibold"
+                            title={favorites[selectedLot.id] ? "Remover dos favoritos" : "Salvar nos favoritos"}
+                          >
+                            <Heart
+                              className={`w-4 h-4 transition-colors ${favorites[selectedLot.id]
+                                ? "fill-rose-500 text-rose-500"
+                                : "text-[#0F172A] hover:text-rose-500"
+                                }`}
+                            />
+                            <span
+                              className={`hidden sm:inline ${favorites[selectedLot.id]
+                                ? "text-rose-600 font-bold"
+                                : "text-[#0F172A]"
+                                }`}
+                            >
+                              {favorites[selectedLot.id] ? "Salvo" : "Salvar"}
+                            </span>
+                          </button>
+                        </div>
                       </div>
                     </div>
+
+                    {/* Miniaturas clicáveis quando o lote possui múltiplas fotos */}
+                    {selectedLotPhotos.length > 1 && (
+                      <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                        {selectedLotPhotos.map((photoUrl, pIdx) => (
+                          <button
+                            key={photoUrl}
+                            type="button"
+                            onClick={() => setActivePhotoIdx(pIdx)}
+                            className={`relative w-16 h-12 rounded-lg overflow-hidden shrink-0 border-2 transition-all cursor-pointer bg-slate-100 ${pIdx === activePhotoIdx
+                              ? "border-[#0F2744] opacity-100"
+                              : "border-transparent opacity-70 hover:opacity-100"
+                              }`}
+                            aria-label={`Ver foto ${pIdx + 1}`}
+                          >
+                            <img
+                              src={toCardThumbUrl(photoUrl)}
+                              alt={`Miniatura ${pIdx + 1}`}
+                              className="w-full h-full object-cover"
+                              loading="lazy"
+                              decoding="async"
+                              onError={(e) => {
+                                const el = e.currentTarget;
+                                if (el.src.includes("_670x380.")) {
+                                  el.src = el.src.replace("_670x380.", "_320x240.");
+                                }
+                              }}
+                            />
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   {/* 2. Cabeçalho Unificado (Tipografia Única e Limpa) */}

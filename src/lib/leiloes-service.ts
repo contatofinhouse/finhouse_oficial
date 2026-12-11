@@ -18,6 +18,7 @@ export interface ScrapedAuctionLot {
     | "Caixa";
   sourceUrl: string;
   imageUrl: string;
+  images?: string[];
   title: string;
   address: string;
   neighborhood: string;
@@ -60,7 +61,7 @@ export interface DailySnapshot {
   lots: ScrapedAuctionLot[];
 }
 
-const SNAPSHOT_VERSION = 10;
+const SNAPSHOT_VERSION = 11;
 const DAILY_TTL_MS = 24 * 60 * 60 * 1000;
 
 // Cache volátil em memória (Node.js process level)
@@ -921,12 +922,18 @@ export async function scrapeMegaLeiloes(uf: string): Promise<ScrapedAuctionLot[]
 
     const areaM2 = extractAreaM2(rawTitle);
 
+    const rawMegaImg = imgMatch?.[1] || "";
+    const hdMegaImg = rawMegaImg
+      ? rawMegaImg.replace(/_320x240(\.[a-z]+)$/i, "_670x380$1")
+      : "";
+
     results.push({
       id: `ml-${code}`,
       code,
       source: "Mega Leilões",
       sourceUrl,
-      imageUrl: imgMatch?.[1] || "",
+      imageUrl: hdMegaImg,
+      images: hdMegaImg ? [hdMegaImg] : [],
       title: `${cleanPropTitle} · ${formattedNeighborhood} (${formattedCity})`,
       address: `${formattedNeighborhood} · ${formattedCity}/${statePart || uf.toUpperCase()}`,
       neighborhood: formattedNeighborhood,
@@ -1329,12 +1336,27 @@ export async function scrapeSuperbidAndSold(uf = "sp"): Promise<ScrapedAuctionLo
           ? "Ocupado"
           : "Ver no Edital";
 
+      const sbGallery: string[] = [];
+      if (Array.isArray(o.product?.galleryJson)) {
+        for (const g of o.product.galleryJson) {
+          const url = typeof g?.link === "string" ? g.link.trim() : typeof g?.thumbnailUrl === "string" ? g.thumbnailUrl.trim() : "";
+          if (url && (!g.type || g.type === "photo") && !sbGallery.includes(url)) {
+            sbGallery.push(url);
+          }
+        }
+      }
+      const sbPrimaryImg = sbGallery[0] || o.product?.thumbnailUrl || "";
+      if (sbPrimaryImg && !sbGallery.includes(sbPrimaryImg)) {
+        sbGallery.unshift(sbPrimaryImg);
+      }
+
       results.push({
         id: `sb-${o.id}`,
         code,
         source,
         sourceUrl,
-        imageUrl: o.product?.thumbnailUrl || "",
+        imageUrl: sbPrimaryImg,
+        images: sbGallery.slice(0, 6),
         title: shortDesc.length > 95 ? `${shortDesc.slice(0, 92)}...` : shortDesc,
         address: `${neighborhood} · ${cityClean}/SP`,
         neighborhood,
@@ -1555,8 +1577,10 @@ export async function scrapeSodreSantoro(uf = "sp"): Promise<ScrapedAuctionLot[]
       const isJudicial = Boolean(item.lot_is_judicial);
       const seller = toTitleCase(item.client_name || "Sodré Santoro");
       const sourceUrl = `https://leilao.sodresantoro.com.br/leilao/${item.auction_id}/lote/${item.lot_id}/`;
-      const imageUrl =
-        Array.isArray(item.lot_pictures) && item.lot_pictures[0] ? item.lot_pictures[0] : "";
+      const ssImages = Array.isArray(item.lot_pictures)
+        ? item.lot_pictures.filter((u: unknown): u is string => typeof u === "string" && u.startsWith("http"))
+        : [];
+      const imageUrl = ssImages[0] || "";
 
       results.push({
         id: `ss-${item.lot_id || item.id}`,
@@ -1564,6 +1588,7 @@ export async function scrapeSodreSantoro(uf = "sp"): Promise<ScrapedAuctionLot[]
         source: "Sodré Santoro",
         sourceUrl,
         imageUrl,
+        images: ssImages.slice(0, 6),
         title: `${toTitleCase(item.lot_category || "Imóvel")}${
           areaM2 ? ` ${areaM2}m²` : ""
         } · ${neighborhood} (${city})`,
