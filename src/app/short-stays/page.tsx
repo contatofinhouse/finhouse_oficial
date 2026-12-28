@@ -169,7 +169,7 @@ export default function ShortStaysPage() {
   };
 
   return (
-    <div className="min-h-screen bg-white text-[#222222] antialiased flex flex-col font-sans selection:bg-[#FF385C]/15 selection:text-[#FF385C] pb-20 md:pb-0">
+    <div className="min-h-screen w-full overflow-x-clip bg-white text-[#222222] antialiased flex flex-col font-sans selection:bg-[#FF385C]/15 selection:text-[#FF385C] pb-20 md:pb-0">
       {/* ─── HEADER CLEAN TIPO AIRBNB (SEM VAZAMENTO DE TRÁFEGO PAGO) ─── */}
       <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-[#EBEBEB]">
         <div className="max-w-[1280px] mx-auto px-5 sm:px-8 h-[76px] flex items-center justify-between gap-4">
@@ -279,7 +279,7 @@ export default function ShortStaysPage() {
           <div className="max-w-[1280px] mx-auto px-5 sm:px-8">
             <div className="grid lg:grid-cols-12 gap-10 lg:gap-14 items-center">
               {/* Proposta de valor */}
-              <div className="lg:col-span-6 space-y-6">
+              <div className="lg:col-span-6 min-w-0 space-y-6">
                 <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#FF385C]">
                   Gestão Short Stay · Airbnb, Booking & Direto
                 </p>
@@ -353,7 +353,7 @@ export default function ShortStaysPage() {
               </div>
 
               {/* Showcase Visual estilo Airbnb */}
-              <div className="lg:col-span-6">
+              <div className="lg:col-span-6 min-w-0">
                 <div className="rounded-2xl overflow-hidden border border-[#EBEBEB] bg-white shadow-[0_6px_24px_rgba(0,0,0,0.06)]">
                   {/* Seletor estilo Airbnb */}
                   <div className="px-4 py-3 border-b border-[#EBEBEB] flex items-center justify-between gap-2 bg-[#FAFAFA]">
@@ -503,7 +503,7 @@ export default function ShortStaysPage() {
 
             <div className="grid lg:grid-cols-12 gap-8 items-start">
               {/* Painel de Controles */}
-              <div className="lg:col-span-7 bg-white rounded-2xl border border-[#EBEBEB] p-6 sm:p-8 shadow-sm space-y-7">
+              <div className="lg:col-span-7 min-w-0 bg-white rounded-2xl border border-[#EBEBEB] p-6 sm:p-8 shadow-sm space-y-7">
                 {/* Região */}
                 <div>
                   <label className="block text-[14px] font-semibold text-[#222222] mb-3">
@@ -606,7 +606,7 @@ export default function ShortStaysPage() {
               </div>
 
               {/* Card de Resultado ao Vivo */}
-              <div className="lg:col-span-5 bg-white rounded-2xl border border-[#EBEBEB] p-6 sm:p-8 shadow-[0_6px_24px_rgba(0,0,0,0.06)] space-y-6">
+              <div className="lg:col-span-5 min-w-0 bg-white rounded-2xl border border-[#EBEBEB] p-6 sm:p-8 shadow-[0_6px_24px_rgba(0,0,0,0.06)] space-y-6">
                 <div>
                   <div className="text-[12px] font-semibold uppercase tracking-wider text-[#717171]">
                     Líquido estimado no seu bolso (Short Stay)
@@ -617,7 +617,7 @@ export default function ShortStaysPage() {
                     </span>
                     <span className="text-[14px] text-[#717171]">/mês</span>
                   </div>
-                  <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F0FDF4] text-[#008A05] text-[13px] font-semibold">
+                  <div className="mt-2 inline-block px-3 py-1.5 rounded-xl bg-[#F0FDF4] text-[#008A05] text-[13px] font-semibold">
                     +{formatBRL(ganhoExtraMensal)}/mês (+{percentualExtra}%) vs. aluguel tradicional
                   </div>
                 </div>
@@ -720,7 +720,7 @@ export default function ShortStaysPage() {
         <section id="comparativo" className="py-16 sm:py-24 bg-[#F7F7F7] border-b border-[#EBEBEB]">
           <div className="max-w-[1280px] mx-auto px-5 sm:px-8">
             <div className="grid lg:grid-cols-12 gap-10 items-center">
-              <div className="lg:col-span-5 space-y-5">
+              <div className="lg:col-span-5 min-w-0 space-y-5">
                 <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#FF385C]">
                   Transparência Financeira
                 </p>
@@ -736,7 +736,7 @@ export default function ShortStaysPage() {
                   <div className="text-[13px] font-semibold text-[#717171]">
                     Exemplo real em R$ 120.000/ano de receita líquida de OTA:
                   </div>
-                  <div className="flex items-baseline justify-between">
+                  <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
                     <span className="text-[14px] text-[#717171]">Economia vs. taxa de 20% a 25%</span>
                     <span className="text-[20px] font-bold text-[#008A05]">
                       + R$ 9.600 a R$ 15.600/ano
@@ -745,7 +745,7 @@ export default function ShortStaysPage() {
                 </div>
               </div>
 
-              <div className="lg:col-span-7 grid sm:grid-cols-2 gap-5">
+              <div className="lg:col-span-7 min-w-0 grid sm:grid-cols-2 gap-5">
                 {/* Card finHouse */}
                 <div className="p-7 rounded-2xl bg-white border-2 border-[#222222] shadow-sm relative">
                   <span className="inline-block px-3 py-1 rounded-full bg-[#FF385C] text-white text-[11px] font-bold uppercase tracking-wider mb-4">
@@ -1020,7 +1020,7 @@ export default function ShortStaysPage() {
         <section id="contato" className="py-16 sm:py-24 bg-[#F7F7F7]">
           <div className="max-w-[1100px] mx-auto px-5 sm:px-8">
             <div className="bg-white rounded-3xl border border-[#EBEBEB] shadow-[0_8px_30px_rgba(0,0,0,0.06)] p-6 sm:p-10 lg:p-12 grid lg:grid-cols-12 gap-10 items-center">
-              <div className="lg:col-span-6 space-y-5">
+              <div className="lg:col-span-6 min-w-0 space-y-5">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF1F2] text-[#FF385C] text-[12px] font-semibold">
                   <Sparkles className="w-3.5 h-3.5" />
                   Diagnóstico Gratuito em 24h
@@ -1050,7 +1050,7 @@ export default function ShortStaysPage() {
                 </div>
               </div>
 
-              <div className="lg:col-span-6">
+              <div className="lg:col-span-6 min-w-0">
                 {submitted ? (
                   <div className="p-8 rounded-2xl bg-[#F0FDF4] border border-[#DCFCE7] text-center space-y-4">
                     <CheckCircle2 className="w-10 h-10 text-[#008A05] mx-auto" />
