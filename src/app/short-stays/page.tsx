@@ -11,7 +11,6 @@ import {
   ShieldCheck,
   Star,
   Sparkles,
-  Camera,
   KeyRound,
   LineChart,
   Headphones,
@@ -24,6 +23,8 @@ import {
   CheckCircle2,
   Menu,
   X,
+  BarChart3,
+  Globe,
 } from "lucide-react";
 
 const WA_NUMBER = "5511955842951";
@@ -33,6 +34,7 @@ const NAV_ITEMS = [
   { label: "Como funciona", href: "#como-funciona" },
   { label: "Taxa 12%", href: "#comparativo" },
   { label: "Resultados", href: "#resultados" },
+  { label: "Relatórios", href: "#relatorios" },
   { label: "Dúvidas", href: "#faq" },
 ];
 
@@ -70,6 +72,10 @@ const FAQ_ITEMS = [
 export default function ShortStaysPage() {
   // Showcase tabs in Hero
   const [heroTab, setHeroTab] = useState<"editorial" | "copan" | "riviera">("editorial");
+
+  // Live Online Reports Showcase
+  const [reportTab, setReportTab] = useState<"dre" | "reservas" | "portal">("dre");
+  const [reportUnit, setReportUnit] = useState<"copan" | "riviera">("copan");
 
   // Mobile menu
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -985,8 +991,343 @@ export default function ShortStaysPage() {
           </div>
         </section>
 
+        {/* ─── 5B. TELAS DOS RELATÓRIOS ONLINE EM TEMPO REAL ─── */}
+        <section id="relatorios" className="py-16 sm:py-24 bg-[#F7F7F7] border-b border-[#EBEBEB]">
+          <div className="max-w-[1280px] mx-auto px-5 sm:px-8">
+            <div className="max-w-2xl mb-10">
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#FF385C] mb-2">
+                Portal Web em Tempo Real · Gerado na Hora
+              </p>
+              <h2 className="text-[28px] sm:text-[36px] font-bold text-[#222222] tracking-tight leading-[1.15]">
+                Relatórios online ao vivo. Sem esperar o fim do mês.
+              </h2>
+              <p className="text-[16px] text-[#717171] mt-2">
+                Você recebe um link web exclusivo para acompanhar reservas, repasses de 88%, status de limpeza/lavanderia e DRE completa gerada na hora — no celular ou computador.
+              </p>
+            </div>
+
+            <div className="grid lg:grid-cols-12 gap-8 items-start">
+              {/* Janela Interativa do Portal Web */}
+              <div className="lg:col-span-8 min-w-0 bg-white rounded-2xl border border-[#EBEBEB] shadow-[0_8px_30px_rgba(0,0,0,0.06)] overflow-hidden">
+                {/* Barra estilo Navegador */}
+                <div className="px-4 py-3 bg-[#FAFAFA] border-b border-[#EBEBEB] flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <div className="hidden sm:flex items-center gap-1.5 mr-2">
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#FF5F56]" />
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#FFBD2E]" />
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#27C93F]" />
+                    </div>
+                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white border border-[#EBEBEB] text-[12px] text-[#717171] truncate max-w-full">
+                      <Globe className="w-3.5 h-3.5 text-[#008A05] shrink-0" />
+                      <span className="truncate">finhousebr.com.br/portal/seu-imovel</span>
+                    </div>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#008A05] bg-[#F0FDF4] px-2.5 py-1 rounded-full border border-[#DCFCE7] shrink-0">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#008A05] animate-pulse" />
+                    Atualizado na hora
+                  </span>
+                </div>
+
+                {/* Barra de Abas + Seletor de Unidade */}
+                <div className="px-4 sm:px-6 py-3 border-b border-[#EBEBEB] flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white">
+                  <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar">
+                    {[
+                      { id: "dre", label: "DRE & Repasses" },
+                      { id: "reservas", label: "Reservas & Operação" },
+                      { id: "portal", label: "Tela Real do Portal" },
+                    ].map((tab) => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setReportTab(tab.id as "dre" | "reservas" | "portal")}
+                        className={`px-3.5 py-1.5 rounded-full text-[13px] font-semibold whitespace-nowrap transition-colors ${
+                          reportTab === tab.id
+                            ? "bg-[#222222] text-white"
+                            : "text-[#717171] hover:bg-[#F7F7F7]"
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {reportTab !== "portal" && (
+                    <div className="inline-flex p-1 rounded-full bg-[#F7F7F7] border border-[#EBEBEB] self-start sm:self-auto">
+                      <button
+                        type="button"
+                        onClick={() => setReportUnit("copan")}
+                        className={`px-3 py-1 rounded-full text-[12px] font-semibold transition-colors ${
+                          reportUnit === "copan"
+                            ? "bg-white text-[#222222] shadow-sm"
+                            : "text-[#717171]"
+                        }`}
+                      >
+                        Copan · SP
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setReportUnit("riviera")}
+                        className={`px-3 py-1 rounded-full text-[12px] font-semibold transition-colors ${
+                          reportUnit === "riviera"
+                            ? "bg-white text-[#222222] shadow-sm"
+                            : "text-[#717171]"
+                        }`}
+                      >
+                        Riviera · Litoral
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* Conteúdo da Aba Selecionada */}
+                {reportTab === "dre" && (
+                  <div className="p-5 sm:p-6 space-y-6">
+                    {/* KPIs ao vivo */}
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                      <div className="p-3.5 rounded-xl bg-[#F7F7F7] border border-[#EBEBEB]">
+                        <div className="text-[11px] font-medium text-[#717171]">Receita Bruta (Mês)</div>
+                        <div className="text-[18px] sm:text-[20px] font-bold text-[#222222] mt-1">
+                          {reportUnit === "copan" ? "R$ 6.360" : "R$ 13.440"}
+                        </div>
+                      </div>
+                      <div className="p-3.5 rounded-xl bg-[#F0FDF4] border border-[#DCFCE7]">
+                        <div className="text-[11px] font-medium text-[#008A05]">Seu Repasse (88%)</div>
+                        <div className="text-[18px] sm:text-[20px] font-bold text-[#008A05] mt-1">
+                          {reportUnit === "copan" ? "R$ 4.757" : "R$ 10.053"}
+                        </div>
+                      </div>
+                      <div className="p-3.5 rounded-xl bg-[#F7F7F7] border border-[#EBEBEB]">
+                        <div className="text-[11px] font-medium text-[#717171]">Ocupação</div>
+                        <div className="text-[18px] sm:text-[20px] font-bold text-[#222222] mt-1">
+                          {reportUnit === "copan" ? "79,5%" : "76,7%"}
+                        </div>
+                      </div>
+                      <div className="p-3.5 rounded-xl bg-[#F7F7F7] border border-[#EBEBEB]">
+                        <div className="text-[11px] font-medium text-[#717171]">Diária Média</div>
+                        <div className="text-[18px] sm:text-[20px] font-bold text-[#222222] mt-1">
+                          {reportUnit === "copan" ? "R$ 265" : "R$ 585"}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Mix de Canais */}
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between text-[13px]">
+                        <span className="font-semibold text-[#222222]">Distribuição de receita por canal</span>
+                        <span className="text-[12px] text-[#717171]">Multicanal ativo</span>
+                      </div>
+                      <div className="h-3 w-full rounded-full overflow-hidden flex bg-[#F7F7F7]">
+                        <div className="bg-[#FF385C] h-full" style={{ width: "68%" }} title="Airbnb Superhost 68%" />
+                        <div className="bg-[#222222] h-full" style={{ width: "21%" }} title="Booking.com 21%" />
+                        <div className="bg-[#008A05] h-full" style={{ width: "11%" }} title="Reserva Direta 11%" />
+                      </div>
+                      <div className="flex flex-wrap gap-4 text-[12px] text-[#717171]">
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="w-2.5 h-2.5 rounded-full bg-[#FF385C]" />
+                          Airbnb Superhost (68%)
+                        </span>
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="w-2.5 h-2.5 rounded-full bg-[#222222]" />
+                          Booking Genius (21%)
+                        </span>
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="w-2.5 h-2.5 rounded-full bg-[#008A05]" />
+                          Direto sem taxa OTA (11%)
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* DRE Aberta Linha a Linha */}
+                    <div className="rounded-xl border border-[#EBEBEB] divide-y divide-[#EBEBEB] text-[13px]">
+                      <div className="px-4 py-2.5 bg-[#FAFAFA] font-semibold text-[#222222] flex justify-between">
+                        <span>Demonstrativo DRE (tempo real)</span>
+                        <span>{reportUnit === "copan" ? "Copan · Studio" : "Riviera · Flat"}</span>
+                      </div>
+                      <div className="px-4 py-2.5 flex justify-between text-[#222222]">
+                        <span>(+) Diárias vendidas ({reportUnit === "copan" ? "24 noites" : "23 noites"})</span>
+                        <span className="font-semibold">{reportUnit === "copan" ? "R$ 6.360,00" : "R$ 13.440,00"}</span>
+                      </div>
+                      <div className="px-4 py-2.5 flex justify-between text-[#717171]">
+                        <span>(–) Comissão OTAs (Airbnb / Booking)</span>
+                        <span>{reportUnit === "copan" ? "- R$ 954,00" : "- R$ 2.016,00"}</span>
+                      </div>
+                      <div className="px-4 py-2.5 flex justify-between text-[#FF385C]">
+                        <span>(–) Taxa de gestão finHouse (12% s/ repasse)</span>
+                        <span className="font-medium">{reportUnit === "copan" ? "- R$ 649,00" : "- R$ 1.371,00"}</span>
+                      </div>
+                      <div className="px-4 py-2.5 flex justify-between text-[#008A05]">
+                        <span>(•) Limpeza e lavanderia profissional</span>
+                        <span className="font-medium">R$ 0,00 (pago pelo hóspede)</span>
+                      </div>
+                      <div className="px-4 py-3 bg-[#F0FDF4] flex justify-between font-bold text-[#008A05] text-[14px]">
+                        <span>(=) Líquido direto na sua conta (88%)</span>
+                        <span>{reportUnit === "copan" ? "R$ 4.757,00" : "R$ 10.053,00"}</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {reportTab === "reservas" && (
+                  <div className="p-5 sm:p-6 space-y-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div>
+                        <div className="text-[15px] font-bold text-[#222222]">
+                          Fluxo de reservas & operação ao vivo
+                        </div>
+                        <div className="text-[12px] text-[#717171]">
+                          Status atualizado de check-in, portaria, enxoval e repasse
+                        </div>
+                      </div>
+                      <span className="text-[12px] font-semibold text-[#222222] bg-[#F7F7F7] px-3 py-1 rounded-full border border-[#EBEBEB] self-start sm:self-auto">
+                        {reportUnit === "copan" ? "8 check-ins no mês" : "6 check-ins no mês"}
+                      </span>
+                    </div>
+
+                    <div className="divide-y divide-[#EBEBEB] rounded-xl border border-[#EBEBEB]">
+                      {(reportUnit === "copan"
+                        ? [
+                            {
+                              guest: "Lucas M. · 4 noites",
+                              dates: "12–16 Out",
+                              channel: "Airbnb Superhost",
+                              status: "Split 88% pago",
+                              ops: "Enxoval + RG portaria OK",
+                              net: "R$ 865",
+                            },
+                            {
+                              guest: "Fernanda R. · 3 noites",
+                              dates: "17–20 Out",
+                              channel: "Booking Genius",
+                              status: "Check-in liberado",
+                              ops: "Lavanderia & vistoria OK",
+                              net: "R$ 652",
+                            },
+                            {
+                              guest: "Carlos E. · 5 noites",
+                              dates: "22–27 Out",
+                              channel: "Reserva Direta",
+                              status: "Confirmada",
+                              ops: "Documentos enviados",
+                              net: "R$ 1.180",
+                            },
+                          ]
+                        : [
+                            {
+                              guest: "Família Almeida · 4 noites",
+                              dates: "10–14 Out",
+                              channel: "Airbnb Superhost",
+                              status: "Split 88% pago",
+                              ops: "Enxoval + portaria OK",
+                              net: "R$ 2.120",
+                            },
+                            {
+                              guest: "Juliana P. · 3 noites",
+                              dates: "16–19 Out",
+                              channel: "Reserva Direta",
+                              status: "Check-in liberado",
+                              ops: "Lavanderia & piscina OK",
+                              net: "R$ 1.790",
+                            },
+                            {
+                              guest: "Ricardo S. · 5 noites",
+                              dates: "23–28 Out",
+                              channel: "Booking Genius",
+                              status: "Confirmada",
+                              ops: "Documentos enviados",
+                              net: "R$ 2.480",
+                            },
+                          ]
+                      ).map((res) => (
+                        <div
+                          key={res.guest}
+                          className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[13px]"
+                        >
+                          <div className="space-y-0.5">
+                            <div className="font-semibold text-[#222222]">
+                              {res.guest}{" "}
+                              <span className="font-normal text-[#717171]">· {res.dates}</span>
+                            </div>
+                            <div className="text-[12px] text-[#717171]">
+                              {res.channel} · {res.ops}
+                            </div>
+                          </div>
+                          <div className="flex items-center justify-between sm:justify-end gap-3">
+                            <span className="px-2.5 py-0.5 rounded-full bg-[#F0FDF4] text-[#008A05] text-[11px] font-semibold border border-[#DCFCE7]">
+                              {res.status}
+                            </span>
+                            <span className="font-bold text-[#222222] text-[14px]">{res.net}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {reportTab === "portal" && (
+                  <div className="p-4 sm:p-5 bg-[#FAFAFA]">
+                    <div className="rounded-xl overflow-hidden border border-[#EBEBEB] bg-white">
+                      <Image
+                        src="/bnb/dashboard-report.png"
+                        alt="Tela real do Portal do Proprietário finHouse com DRE e relatórios online"
+                        width={1260}
+                        height={860}
+                        className="w-full h-auto object-cover"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* 3 Pilares dos Relatórios Online */}
+              <div className="lg:col-span-4 min-w-0 space-y-4">
+                {[
+                  {
+                    num: "01",
+                    title: "Link web exclusivo (na hora)",
+                    desc: "Não espere o fechamento do mês. Abriu o link no WhatsApp ou navegador, você já vê cada reserva que acabou de entrar.",
+                  },
+                  {
+                    num: "02",
+                    title: "DRE aberta por canal",
+                    desc: "Abertura completa de diárias no Airbnb, Booking e Direto, taxas das plataformas e os 12% da finHouse sem letras miúdas.",
+                  },
+                  {
+                    num: "03",
+                    title: "Operação visível em 1 clique",
+                    desc: "Acompanhe trocas de enxoval na lavanderia, vistoria fotográfica pós-checkout e autorização prévia na portaria.",
+                  },
+                ].map((pillar) => (
+                  <div
+                    key={pillar.num}
+                    className="p-5 rounded-2xl bg-white border border-[#EBEBEB] space-y-1.5"
+                  >
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-[#FF385C]">
+                      {pillar.num} · Portal Online
+                    </div>
+                    <h3 className="text-[16px] font-bold text-[#222222]">{pillar.title}</h3>
+                    <p className="text-[14px] text-[#717171] leading-relaxed">{pillar.desc}</p>
+                  </div>
+                ))}
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    openWhatsApp(
+                      "Olá! Gostaria de ver uma demonstração do portal online de relatórios e DRE da finHouse Short Stays."
+                    )
+                  }
+                  className="w-full py-3.5 rounded-xl bg-[#222222] hover:bg-black text-white text-[14px] font-semibold transition-colors flex items-center justify-center gap-2"
+                >
+                  <BarChart3 className="w-4 h-4" />
+                  Ver demonstração do portal
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
         {/* ─── 6. SEGURANÇA, SPLIT DIRETO E LIBERDADE (QUEBRA DE OBJEÇÕES) ─── */}
-        <section className="py-16 sm:py-24 bg-[#F7F7F7] border-b border-[#EBEBEB]">
+        <section className="py-16 sm:py-24 bg-white border-b border-[#EBEBEB]">
           <div className="max-w-[1280px] mx-auto px-5 sm:px-8">
             <div className="max-w-2xl mb-12">
               <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#FF385C] mb-2">
