@@ -39,11 +39,15 @@ const NAV_ITEMS = [
 const FAQ_ITEMS = [
   {
     q: "Como funciona a taxa de 12%? Existe mensalidade fixa?",
-    a: "Não há mensalidade fixa nem taxa de adesão. A finHouse cobra apenas 12% sobre o valor líquido repassado pelas plataformas (Airbnb, Booking e reservas diretas). Se o imóvel não gerar reservas em determinado período, você não paga absolutamente nada.",
+    a: "Não há mensalidade fixa nem taxa de adesão. A finHouse cobra apenas 12% sobre o valor líquido repassado pelas plataformas. Na prática, esse percentual é um investimento que se paga: com selo Superhost (+200 avaliações), precificação dinâmica diária e operação sem atrito, seu imóvel atrai mais hóspedes e gera mais receita líquida do que na gestão comum.",
   },
   {
     q: "Quem paga a taxa de limpeza e a lavanderia?",
-    a: "O hóspede. Em todas as reservas, a taxa de limpeza é cobrada separadamente no checkout do hóspede e repassada integralmente à equipe de governança e lavanderia parceira. Esse custo não sai do bolso do proprietário nem reduz seus ganhos.",
+    a: "O hóspede. Em todas as reservas, a taxa de limpeza é cobrada separadamente no checkout do hóspede e repassada integralmente à equipe de governança e lavanderia profissional. Esse custo não sai do bolso do proprietário nem dos seus ganhos.",
+  },
+  {
+    q: "Como meu imóvel já nasce com destaque no Airbnb?",
+    a: "Ao entrar para a carteira da finHouse, seu imóvel é vinculado à nossa operação Superhost com mais de 200 avaliações 5★. Em vez de começar do zero sem histórico, seu anúncio já nasce com credibilidade máxima e prioridade no algoritmo de busca.",
   },
   {
     q: "Como recebo o dinheiro das reservas?",
@@ -51,15 +55,15 @@ const FAQ_ITEMS = [
   },
   {
     q: "Meu condomínio é exigente com portaria e regras. É seguro?",
-    a: "Sim. Realizamos triagem rigorosa antes de aprovar qualquer reserva, com coleta prévia de documento oficial com foto e envio antecipado à portaria dentro do prazo do condomínio. Além disso, aplicamos vistoria fotográfica a cada checkout e contamos com proteção AirCover.",
+    a: "Sim. Realizamos triagem rigorosa antes de aprovar qualquer reserva, com coleta prévia de documento oficial com foto e envio antecipado à portaria. Além disso, aplicamos vistoria fotográfica a cada checkout e contamos com proteção AirCover.",
   },
   {
-    q: "Fico preso a um contrato longo de 30 meses?",
-    a: "Não. Diferente da locação tradicional pela Lei do Inquilinato, você tem liberdade total: pode bloquear datas para uso próprio ou encerrar a gestão quando desejar, apenas honrando as reservas já confirmadas no calendário.",
+    q: "Vocês fazem diagnóstico e padronização do enxoval?",
+    a: "Sim! No onboarding realizamos um diagnóstico completo do imóvel e orientamos a padronização do enxoval hoteleiro (cama, banho e amenities), fechadura eletrônica e fotografia profissional — aumentando a taxa de clique e o valor da diária média.",
   },
   {
-    q: "Meu imóvel ainda não está mobiliado ou precisa de ajustes. Vocês ajudam?",
-    a: "Sim! Oferecemos consultoria de ambientação, enxoval hoteleiro e instalação de fechadura eletrônica focada em maximizar a diária média (ADR) e a taxa de clique nos anúncios.",
+    q: "Posso bloquear datas para usar o imóvel quando quiser?",
+    a: "Sim. Você tem flexibilidade total: basta solicitar o bloqueio das datas no calendário para uso próprio ou encerrar a gestão quando desejar, apenas honrando as reservas já confirmadas.",
   },
 ];
 
@@ -181,11 +185,11 @@ export default function ShortStaysPage() {
               height={34}
               className="rounded-lg"
             />
-            <div className="flex items-baseline gap-2">
-              <span className="text-[19px] font-bold tracking-tight text-[#222222]">
+            <div className="flex items-center gap-2">
+              <span className="text-[18px] sm:text-[19px] font-bold tracking-tight text-[#222222]">
                 finHouse
               </span>
-              <span className="hidden sm:inline-block text-[11px] font-semibold tracking-wide text-[#717171] border-l border-[#DDDDDD] pl-2">
+              <span className="text-[11px] font-semibold tracking-wide text-[#FF385C] bg-[#FFF1F2] px-2.5 py-0.5 rounded-full whitespace-nowrap">
                 Short Stays
               </span>
             </div>
@@ -280,21 +284,20 @@ export default function ShortStaysPage() {
             <div className="grid lg:grid-cols-12 gap-10 lg:gap-14 items-center">
               {/* Proposta de valor */}
               <div className="lg:col-span-6 min-w-0 space-y-6">
-                <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#FF385C]">
-                  Gestão Short Stay · Airbnb, Booking & Direto
-                </p>
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FFF1F2] text-[#FF385C] text-[12px] font-semibold">
+                  <Star className="w-3.5 h-3.5 fill-[#FF385C] text-[#FF385C]" />
+                  Selo Superhost · +200 avaliações 5★
+                </div>
 
-                <h1 className="text-[2.15rem] sm:text-[2.85rem] lg:text-[3.25rem] font-bold text-[#222222] leading-[1.1] tracking-[-0.025em]">
-                  Seu imóvel rendendo como hotel. Gestão completa por{" "}
-                  <span className="text-[#FF385C]">12%</span>.
+                <h1 className="text-[2.1rem] sm:text-[2.85rem] lg:text-[3.2rem] font-bold text-[#222222] leading-[1.1] tracking-[-0.025em]">
+                  Seu imóvel já nasce com{" "}
+                  <span className="text-[#FF385C]">credibilidade Superhost</span> e renda de hotel.
                 </h1>
 
                 <p className="text-[16px] sm:text-[18px] text-[#717171] leading-[1.55] max-w-xl">
-                  Cuidamos de fotos, precificação dinâmica, enxoval, limpeza e atendimento 24h. Você recebe{" "}
-                  <strong className="text-[#222222] font-semibold">
-                    direto na sua conta bancária
-                  </strong>{" "}
-                  via split automático, sem contrato de 30 meses.
+                  Cuidamos do diagnóstico com padronização de enxoval, fotos, precificação diária, lavanderia e suporte 24h. Os{" "}
+                  <strong className="text-[#222222] font-semibold">12% de gestão</strong>{" "}
+                  são um investimento que se paga: seu imóvel recebe mais hóspedes com zero atrito operacional e repasse direto na sua conta.
                 </p>
 
                 {/* CTAs principais */}
@@ -310,12 +313,21 @@ export default function ShortStaysPage() {
                     href="#contato"
                     className="px-6 py-4 rounded-xl bg-white hover:bg-[#F7F7F7] text-[#222222] border border-[#222222] font-semibold text-[15px] text-center transition-colors"
                   >
-                    Avaliação gratuita em 24h
+                    Diagnóstico gratuito em 24h
                   </a>
                 </div>
 
                 {/* Indicadores-chave em tipografia limpa */}
                 <div className="pt-6 grid grid-cols-2 sm:grid-cols-4 gap-5 border-t border-[#EBEBEB]">
+                  <div>
+                    <div className="text-[22px] font-bold text-[#222222] tracking-tight flex items-center gap-1">
+                      <Star className="w-4 h-4 fill-[#FF385C] text-[#FF385C]" />
+                      +200
+                    </div>
+                    <div className="text-[12px] text-[#717171] mt-0.5">
+                      Avaliações Superhost
+                    </div>
+                  </div>
                   <div>
                     <div className="text-[22px] font-bold text-[#222222] tracking-tight">
                       79,5%
@@ -329,16 +341,7 @@ export default function ShortStaysPage() {
                       12%
                     </div>
                     <div className="text-[12px] text-[#717171] mt-0.5">
-                      Taxa única de gestão
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-[22px] font-bold text-[#222222] tracking-tight flex items-center gap-1">
-                      <Star className="w-4 h-4 fill-[#222222] text-[#222222]" />
-                      4,92
-                    </div>
-                    <div className="text-[12px] text-[#717171] mt-0.5">
-                      Nota Superhost
+                      Taxa sobre receita
                     </div>
                   </div>
                   <div>
@@ -392,9 +395,9 @@ export default function ShortStaysPage() {
                         Riviera · Litoral
                       </button>
                     </div>
-                    <span className="hidden sm:inline-flex items-center gap-1 text-[12px] font-semibold text-[#222222]">
+                    <span className="hidden sm:inline-flex items-center gap-1 text-[12px] font-semibold text-[#222222] shrink-0">
                       <Star className="w-3.5 h-3.5 fill-[#FF385C] text-[#FF385C]" />
-                      Superhost
+                      +200 avaliações
                     </span>
                   </div>
 
@@ -682,20 +685,20 @@ export default function ShortStaysPage() {
                 {
                   step: "01",
                   icon: LineChart,
-                  title: "Diagnóstico & Projeção em 24h",
-                  desc: "Analisamos a demanda do seu bairro, histórico de diárias e regras do condomínio para projetar seu faturamento real antes de assinar qualquer termo.",
+                  title: "Diagnóstico & Padronização de Enxoval",
+                  desc: "Avaliamos o potencial de diária do seu prédio em 24h e orientamos a padronização do enxoval hoteleiro, fechadura eletrônica e layout para converter mais reservas.",
                 },
                 {
                   step: "02",
-                  icon: Camera,
-                  title: "Setup, Fotos & Multicanal",
-                  desc: "Preparamos o imóvel (enxoval, fechadura digital, fotografia editorial) e publicamos no Airbnb Superhost, Booking Genius e reservas diretas.",
+                  icon: Star,
+                  title: "Selo Superhost & +200 Avaliações",
+                  desc: "Seu imóvel não começa do zero: ele entra no ar com nossa reputação Superhost (+200 avaliações 5★), fotos profissionais e destaque imediato no Airbnb, Booking e direto.",
                 },
                 {
                   step: "03",
                   icon: Wallet,
-                  title: "Gestão 24/7 & Split Direto",
-                  desc: "Ajustamos diárias todos os dias, coordenamos limpeza e hóspedes 24h e você recebe 88% direto na sua conta bancária, com DRE mensal aberta.",
+                  title: "Operação Zero Atrito & Split Direto",
+                  desc: "Cuidamos de precificação diária, limpeza, lavanderia profissional (pagas pelo hóspede) e atendimento 24/7. Você recebe 88% direto na sua conta.",
                 },
               ].map((item) => (
                 <div
@@ -722,22 +725,23 @@ export default function ShortStaysPage() {
             <div className="grid lg:grid-cols-12 gap-10 items-center">
               <div className="lg:col-span-5 min-w-0 space-y-5">
                 <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#FF385C]">
-                  Transparência Financeira
+                  Investimento que se paga
                 </p>
                 <h2 className="text-[28px] sm:text-[36px] font-bold text-[#222222] tracking-tight leading-[1.15]">
-                  Por que pagar 20% a 30% quando você pode pagar 12%?
+                  12% não é custo: é investimento para receber mais hóspedes sem atrito
                 </h2>
                 <p className="text-[16px] text-[#717171] leading-relaxed">
-                  Administradoras tradicionais e franquias retêm até 30% da sua receita. Na finHouse, nosso alinhamento é direto: taxa enxuta de{" "}
-                  <strong className="text-[#222222]">12%</strong>, limpeza paga pelo hóspede e zero mensalidade.
+                  Com selo Superhost (+200 avaliações), precificação dinâmica diária e operação completa de lavanderia, limpeza e atendimento, seu imóvel gera mais reservas e diárias maiores. Enquanto concorrentes cobram{" "}
+                  <strong className="text-[#222222]">20% a 30%</strong>, na finHouse você investe apenas{" "}
+                  <strong className="text-[#222222]">12%</strong>.
                 </p>
 
                 <div className="p-5 rounded-2xl bg-white border border-[#EBEBEB] space-y-2">
                   <div className="text-[13px] font-semibold text-[#717171]">
-                    Exemplo real em R$ 120.000/ano de receita líquida de OTA:
+                    Economia real em R$ 120.000/ano de receita líquida de OTA:
                   </div>
                   <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
-                    <span className="text-[14px] text-[#717171]">Economia vs. taxa de 20% a 25%</span>
+                    <span className="text-[14px] text-[#717171]">Comparado a taxas de 20% a 25%</span>
                     <span className="text-[20px] font-bold text-[#008A05]">
                       + R$ 9.600 a R$ 15.600/ano
                     </span>
@@ -749,7 +753,7 @@ export default function ShortStaysPage() {
                 {/* Card finHouse */}
                 <div className="p-7 rounded-2xl bg-white border-2 border-[#222222] shadow-sm relative">
                   <span className="inline-block px-3 py-1 rounded-full bg-[#FF385C] text-white text-[11px] font-bold uppercase tracking-wider mb-4">
-                    finHouse Short Stay
+                    finHouse Short Stays
                   </span>
                   <div className="text-[38px] font-bold text-[#222222] tracking-tight">
                     12%
@@ -759,12 +763,12 @@ export default function ShortStaysPage() {
                   </div>
                   <ul className="space-y-3 text-[14px] text-[#222222]">
                     {[
+                      "Nasce com Selo Superhost (+200 avaliações)",
                       "Split direto na sua conta (88% você)",
                       "Limpeza e lavanderia pagas pelo hóspede",
+                      "Diagnóstico + padronização de enxoval",
                       "Airbnb, Booking.com e canal direto",
-                      "Precificação dinâmica diária",
-                      "Sem contrato de 30 meses",
-                      "DRE mensal transparente",
+                      "Flexibilidade total para uso próprio",
                     ].map((item) => (
                       <li key={item} className="flex items-start gap-2.5">
                         <Check className="w-4 h-4 text-[#008A05] shrink-0 mt-0.5" />
@@ -803,6 +807,64 @@ export default function ShortStaysPage() {
                     ))}
                   </ul>
                 </div>
+              </div>
+            </div>
+
+            {/* Tabela comparativa estado da arte (Gestão própria vs finHouse) */}
+            <div className="mt-14 bg-white rounded-2xl border border-[#EBEBEB] overflow-hidden shadow-sm">
+              <div className="px-6 py-5 border-b border-[#EBEBEB] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <h3 className="text-[18px] font-bold text-[#222222]">
+                  O que muda na prática: gerir sozinho vs. com a finHouse
+                </h3>
+                <span className="text-[12px] font-semibold text-[#008A05]">
+                  Menos atrito · Mais ocupação
+                </span>
+              </div>
+              <div className="divide-y divide-[#EBEBEB]">
+                {[
+                  {
+                    topic: "Credibilidade inicial",
+                    solo: "Anúncio começa do zero, sem histórico no algoritmo",
+                    finhouse: "Nasce com Selo Superhost e +200 avaliações 5★",
+                  },
+                  {
+                    topic: "Limpeza & Lavanderia",
+                    solo: "Você contrata, agenda e confere cada troca de enxoval",
+                    finhouse: "Zeladoria + lavanderia profissional (pagas pelo hóspede)",
+                  },
+                  {
+                    topic: "Enxoval & Padrão",
+                    solo: "Sem padrão hoteleiro, menor taxa de clique e diária",
+                    finhouse: "Diagnóstico completo + padronização de enxoval finHouse",
+                  },
+                  {
+                    topic: "Preço da diária",
+                    solo: "Ajuste manual no feeling, perdendo picos de demanda",
+                    finhouse: "Precificação dinâmica diária ajustada a eventos e ocupação",
+                  },
+                  {
+                    topic: "Hóspedes & Portaria",
+                    solo: "Mensagens de madrugada e envio manual de documentos",
+                    finhouse: "Atendimento 24/7 + envio prévio de RG/foto à portaria",
+                  },
+                ].map((row) => (
+                  <div
+                    key={row.topic}
+                    className="grid md:grid-cols-12 gap-2 md:gap-6 px-6 py-4 text-[14px] items-center"
+                  >
+                    <div className="md:col-span-3 font-semibold text-[#222222]">
+                      {row.topic}
+                    </div>
+                    <div className="md:col-span-4 text-[#717171]">
+                      <span className="md:hidden font-semibold text-[#717171]">Sozinho: </span>
+                      {row.solo}
+                    </div>
+                    <div className="md:col-span-5 font-medium text-[#222222] flex items-start gap-2">
+                      <Check className="w-4 h-4 text-[#008A05] shrink-0 mt-0.5" />
+                      <span>{row.finhouse}</span>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           </div>
@@ -954,8 +1016,8 @@ export default function ShortStaysPage() {
                 },
                 {
                   icon: LockOpen,
-                  title: "Sem prisão de 30 meses",
-                  desc: "Bloqueie datas para uso próprio ou venda o imóvel quando quiser, honrando apenas reservas ativas.",
+                  title: "Flexibilidade de uso e calendário",
+                  desc: "Bloqueie datas para uso próprio ou encerre a gestão quando precisar, honrando apenas reservas ativas.",
                 },
               ].map((card) => (
                 <div
@@ -1023,7 +1085,7 @@ export default function ShortStaysPage() {
               <div className="lg:col-span-6 min-w-0 space-y-5">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF1F2] text-[#FF385C] text-[12px] font-semibold">
                   <Sparkles className="w-3.5 h-3.5" />
-                  Diagnóstico Gratuito em 24h
+                  Diagnóstico + Padronização de Enxoval em 24h
                 </span>
 
                 <h2 className="text-[28px] sm:text-[34px] font-bold text-[#222222] tracking-tight leading-[1.15]">
@@ -1031,13 +1093,13 @@ export default function ShortStaysPage() {
                 </h2>
 
                 <p className="text-[15px] text-[#717171] leading-relaxed">
-                  Envie o bairro ou link do seu apartamento. Nossa equipe analisa comparáveis ativos no Airbnb e Booking na sua rua e retorna com a estimativa de diária, ocupação e rendimento líquido com taxa de 12%.
+                  Envie o bairro ou link do seu apartamento. Nossa equipe analisa comparáveis ativos no Airbnb e Booking, recomenda o padrão ideal de enxoval e retorna com a estimativa líquida já considerando o selo Superhost (+200 avaliações) e a taxa de 12%.
                 </p>
 
                 <div className="space-y-2.5 pt-2 text-[14px] text-[#222222]">
                   <div className="flex items-center gap-2.5">
                     <CheckCircle2 className="w-4 h-4 text-[#008A05] shrink-0" />
-                    <span>Sem compromisso e sem custo de adesão</span>
+                    <span>Diagnóstico gratuito + plano de padronização de enxoval</span>
                   </div>
                   <div className="flex items-center gap-2.5">
                     <CalendarCheck2 className="w-4 h-4 text-[#008A05] shrink-0" />
