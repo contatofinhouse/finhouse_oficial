@@ -21,10 +21,13 @@ import ActivePortfolioView from "@/components/long-stays/ActivePortfolioView";
 import CoreRentalModulesView from "@/components/long-stays/CoreRentalModulesView";
 import OperationsModulesView from "@/components/long-stays/OperationsModulesView";
 import CreditDossier13PagesModal from "@/components/long-stays/CreditDossier13PagesModal";
+import LongStaysLoginGate from "@/components/long-stays/LongStaysLoginGate";
 import {
   ChevronDown,
   Home,
   Kanban,
+  Loader2,
+  LogOut,
   Menu,
   Settings,
   Users,
@@ -69,6 +72,8 @@ const LEAN_SIDEBAR: {
 
 export default function LongStaysManagerPage() {
   const [state, setState] = useState<LongStaysWorkspaceState>(INITIAL_LONG_STAYS_STATE);
+  const [authState, setAuthState] = useState<"checking" | "authenticated" | "unauthenticated">("checking");
+  const [authUser, setAuthUser] = useState<string>("admin");
   const [hydrated, setHydrated] = useState(false);
   const [activeMenu, setActiveMenu] = useState<LeanMenuId>("novos_contratos");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -85,6 +90,21 @@ export default function LongStaysManagerPage() {
     igpm12m: 5.42,
     referenceMonth: "12/2026",
   });
+
+  // Check server-side session cookie first
+  useEffect(() => {
+    fetch("/api/long-stays/auth/me", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : { authenticated: false }))
+      .then((data) => {
+        if (data?.authenticated) {
+          setAuthUser(data.user || "admin");
+          setAuthState("authenticated");
+        } else {
+          setAuthState("unauthenticated");
+        }
+      })
+      .catch(() => setAuthState("unauthenticated"));
+  }, []);
 
   useEffect(() => {
     try {
@@ -179,6 +199,31 @@ export default function LongStaysManagerPage() {
       ),
     }));
   };
+
+  const handleLogout = async () => {
+    await fetch("/api/long-stays/auth/logout", { method: "POST" });
+    setAuthState("unauthenticated");
+  };
+
+  if (authState === "checking") {
+    return (
+      <div className="min-h-screen bg-[#0F2744] flex items-center justify-center text-white text-sm gap-2.5">
+        <Loader2 className="w-5 h-5 animate-spin" />
+        Verificando acesso...
+      </div>
+    );
+  }
+
+  if (authState !== "authenticated") {
+    return (
+      <LongStaysLoginGate
+        onSuccess={(u) => {
+          setAuthUser(u);
+          setAuthState("authenticated");
+        }}
+      />
+    );
+  }
 
   const currentNav = LEAN_SIDEBAR.find((m) => m.id === activeMenu) || LEAN_SIDEBAR[0];
 
@@ -306,14 +351,21 @@ export default function LongStaysManagerPage() {
           })}
         </nav>
 
-        <div className="p-4 border-t border-white/10 text-[11px] text-blue-200/80 space-y-1">
+        <div className="p-4 border-t border-white/10 text-[11px] text-blue-200/80 space-y-2">
           <div className="font-semibold text-white truncate">{activeOrg.legalName}</div>
           <div className="flex items-center justify-between">
-            <span>{activeOrg.creci}</span>
-            <Link href="/" className="text-blue-200 hover:text-white underline">
-              Portal finHouse
-            </Link>
+            <span>{authUser} · {activeOrg.creci}</span>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="inline-flex items-center gap-1 text-blue-200 hover:text-white cursor-pointer"
+            >
+              <LogOut className="w-3 h-3" /> Sair
+            </button>
           </div>
+          <Link href="/" className="block text-blue-200/70 hover:text-white underline text-[10.5px]">
+            Voltar ao Portal finHouse
+          </Link>
         </div>
       </aside>
 
