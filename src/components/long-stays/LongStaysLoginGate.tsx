@@ -24,6 +24,12 @@ export default function LongStaysLoginGate({ onSuccess }: Props) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username, password }),
       });
+      const contentType = res.headers.get("content-type") || "";
+      if (!contentType.includes("application/json")) {
+        throw new Error(
+          `Rota de login indisponível (HTTP ${res.status}). Reinicie o servidor local ou aguarde o deploy da Vercel concluir.`
+        );
+      }
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.error || "Credenciais inválidas.");
