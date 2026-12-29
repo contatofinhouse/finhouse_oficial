@@ -30,6 +30,7 @@ export function Formulario({ cpf, initialData }: FormularioProps) {
   const [cepLoading, setCepLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [isFinished, setIsFinished] = useState(false);
+  const [lgpdConsent, setLgpdConsent] = useState(true);
 
   // Formatters mapping
   const formatField = (field: string, value: string) => {
@@ -491,6 +492,19 @@ export function Formulario({ cpf, initialData }: FormularioProps) {
                     </div>
                   );
                 })}
+
+                <label className="flex items-start gap-3 p-4 rounded-lg border border-slate-200 bg-slate-50 text-xs text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={lgpdConsent}
+                    onChange={(e) => setLgpdConsent(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 accent-emerald-600"
+                  />
+                  <span>
+                    Autorizo a consulta cadastral e de proteção ao crédito exclusivamente para
+                    análise desta ficha de locação, nos termos da LGPD (Lei nº 13.709/2018).
+                  </span>
+                </label>
               </div>
             )}
           </CardContent>

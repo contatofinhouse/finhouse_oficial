@@ -27,6 +27,7 @@ export default function Footer() {
                                 { label: "Leilões em SP", href: "/" },
                                 { label: "Imóveis", href: "/imoveis" },
                                 { label: "Financiamento", href: "/financiamento" },
+                                { label: "Long Stays Manager", href: "/long-stays" },
                                 { label: "Parcerias para Leiloeiros", href: "/parcerias" },
                                 { label: "Corretores e Indicação", href: "/parceiros" },
                                 { label: "Painel do Corretor", href: "/login" },
