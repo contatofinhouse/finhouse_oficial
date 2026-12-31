@@ -1,5 +1,6 @@
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import WhatsAppFab from "@/components/WhatsAppFab";
@@ -36,34 +37,49 @@ export default function InstitutionalHome() {
       <main className="flex-1 pt-16">
         {/* HERO INSTITUCIONAL */}
         <section className="bg-white border-b border-[#E2E8F0]">
-          <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-14 sm:py-20 lg:py-24">
-            <div className="max-w-3xl space-y-5">
-              <h1 className="text-3xl sm:text-5xl font-bold tracking-[-0.03em] text-[#0F172A] leading-[1.1]">
-                Inteligência e gestão imobiliária completa em São Paulo
-              </h1>
+          <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-12 sm:py-16 lg:py-20">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+              <div className="lg:col-span-7 space-y-5">
+                <h1 className="text-3xl sm:text-5xl font-bold tracking-[-0.03em] text-[#0F172A] leading-[1.1]">
+                  Inteligência e gestão imobiliária completa em São Paulo
+                </h1>
 
-              <p className="text-base sm:text-lg text-[#475569] leading-relaxed max-w-2xl">
-                A <strong>finHouse</strong> conecta oportunidades em{" "}
-                <strong>leilões de imóveis com IA</strong>, administração
-                profissional de <strong>Short Stays e Long Stays</strong>,
-                curadoria de imóveis e <strong>financiamento imobiliário</strong>{" "}
-                em um único ecossistema.
-              </p>
+                <p className="text-base sm:text-lg text-[#475569] leading-relaxed max-w-2xl">
+                  A <strong>finHouse</strong> conecta oportunidades em{" "}
+                  <strong>leilões de imóveis com IA</strong>, administração
+                  profissional de <strong>Short Stays e Long Stays</strong>,
+                  curadoria de imóveis e <strong>financiamento imobiliário</strong>{" "}
+                  em um único ecossistema.
+                </p>
 
-              <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                <Link
-                  href="/leilaocom-ia"
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#0F2744] hover:bg-[#0A1B30] text-white text-sm font-bold shadow-xs transition-colors"
-                >
-                  <span>Explorar Leilões em SP com IA</span>
-                </Link>
-                <Link
-                  href="/short-stays"
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl border border-[#CBD5E1] hover:border-[#0F2744] bg-white text-[#0F172A] text-sm font-semibold transition-colors"
-                >
-                  <span>Gestão Short &amp; Long Stays</span>
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
+                <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                  <Link
+                    href="/leilaocom-ia"
+                    className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#0F2744] hover:bg-[#0A1B30] text-white text-sm font-bold shadow-xs transition-colors"
+                  >
+                    <span>Explorar Leilões em SP com IA</span>
+                  </Link>
+                  <Link
+                    href="/short-stays"
+                    className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl border border-[#CBD5E1] hover:border-[#0F2744] bg-white text-[#0F172A] text-sm font-semibold transition-colors"
+                  >
+                    <span>Gestão Short &amp; Long Stays</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </Link>
+                </div>
+              </div>
+
+              <div className="lg:col-span-5">
+                <div className="relative aspect-[4/3] w-full rounded-3xl overflow-hidden border border-[#E2E8F0] shadow-sm bg-slate-100">
+                  <Image
+                    src="/short-stays/hero-apartment.jpg"
+                    alt="Apartamento moderno em São Paulo sob gestão da finHouse"
+                    fill
+                    priority
+                    sizes="(max-width: 1024px) 100vw, 480px"
+                    className="object-cover"
+                  />
+                </div>
               </div>
             </div>
 
