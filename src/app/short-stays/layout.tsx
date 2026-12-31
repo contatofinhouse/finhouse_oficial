@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Gestão Short Stay & Airbnb (12% de Taxa) | finHouse",
+  title: "Gestão Short Stay & Airbnb (12% de Taxa)",
   description:
     "Transforme seu imóvel em renda de hotel com gestão completa no Airbnb, Booking e direto. Taxa transparente de 12%, split direto na sua conta, 79,5% de ocupação média em SP e sem fidelidade de 30 meses.",
   keywords: [

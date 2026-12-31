@@ -13,32 +13,29 @@ const inter = Inter({
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.finhousebr.com.br"),
   title: {
-    default: "finHouse | Leilão de Imóveis em SP com IA, Imóveis e Financiamento",
+    default: "finHouse | Leilões de Imóveis, Gestão Short & Long Stays e Crédito",
     template: "%s | finHouse",
   },
   description:
-    "Encontre imóveis em leilão em São Paulo com até 50% de desconto na 2ª praça, análise jurídica de edital com IA, cálculo de Lance Teto e financiamento imobiliário. Teste 15 dias grátis.",
+    "Ecossistema imobiliário em São Paulo: Leilões de imóveis com IA, gestão Short Stays (Airbnb) e Long Stays, imóveis selecionados e financiamento imobiliário.",
   keywords: [
-    "leilão de imóveis SP",
-    "leilão judicial São Paulo",
-    "leilão extrajudicial",
-    "imóveis em leilão",
-    "2ª praça leilão",
-    "análise de edital com IA",
-    "financiamento imobiliário",
     "finHouse",
+    "leilão de imóveis SP",
+    "gestão short stay São Paulo",
+    "gestão airbnb SP",
+    "gestão long stay aluguel",
+    "financiamento imobiliário",
+    "análise de edital com IA",
+    "imóveis São Paulo",
   ],
-  alternates: {
-    canonical: "/",
-  },
   icons: {
     icon: "/icon.png",
     apple: "/apple-icon.png",
   },
   openGraph: {
-    title: "finHouse | Leilão de Imóveis em SP com IA e Viabilidade",
+    title: "finHouse | Leilões com IA, Gestão Short & Long Stays e Crédito",
     description:
-      "Mapa interativo com 500+ imóveis em leilão em SP (Mega Leilões, Portal Zuk, Superbid e Sold), análise jurídica com IA e cálculo de Lance Teto.",
+      "Ecossistema completo de imóveis em São Paulo: leilões com análise jurídica por IA, gestão Short e Long Stays e assessoria de financiamento imobiliário.",
     url: "https://www.finhousebr.com.br",
     siteName: "finHouse",
     locale: "pt_BR",
@@ -47,9 +44,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "finHouse | Leilão de Imóveis em SP com IA",
+    title: "finHouse | Leilões com IA, Gestão Short & Long Stays e Crédito",
     description:
-      "500+ imóveis em leilão em SP com mapa interativo, análise de edital com IA e cálculo de Lance Teto.",
+      "Leilões de imóveis em SP com IA, gestão Short & Long Stays e financiamento imobiliário.",
     images: ["/logo.png"],
   },
 };
@@ -61,14 +58,27 @@ const organizationJsonLd = {
       "@type": "Organization",
       "@id": "https://www.finhousebr.com.br/#organization",
       name: "finHouse",
+      legalName:
+        "FINHOUSE FINHERO SERVICOS FINANCEIROS, CORRETAGEM DE SEGUROS E IMOVEIS LTDA",
+      taxID: "60.806.192/0001-50",
       url: "https://www.finhousebr.com.br",
       logo: "https://www.finhousebr.com.br/logo.png",
+      telephone: "+55-11-95584-2951",
+      email: "contatofinhouse@gmail.com",
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: "Av. Brigadeiro Faria Lima, 1811 - Sala 1119",
+        addressLocality: "São Paulo",
+        addressRegion: "SP",
+        addressCountry: "BR",
+      },
+      sameAs: ["https://www.instagram.com/finhouse_oficial/"],
     },
     {
       "@type": "WebSite",
       "@id": "https://www.finhousebr.com.br/#website",
       url: "https://www.finhousebr.com.br",
-      name: "finHouse — Leilão de Imóveis em SP com IA",
+      name: "finHouse — Ecossistema Imobiliário e Financeiro",
       inLanguage: "pt-BR",
       publisher: { "@id": "https://www.finhousebr.com.br/#organization" },
     },

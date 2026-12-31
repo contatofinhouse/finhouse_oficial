@@ -1,7 +1,7 @@
 import { Metadata, ResolvingMetadata } from "next";
 import { Suspense } from "react";
 import HomeContent from "./HomeContent";
-import LeilaoComIaPage from "./leilaocom-ia/page";
+import InstitutionalHome from "@/components/InstitutionalHome";
 import { supabase } from "@/lib/supabase";
 
 type Props = {
@@ -26,9 +26,12 @@ export async function generateMetadata(
         listing.images && listing.images.length > 0 ? listing.images[0] : null;
 
       return {
-        title: `${listing.title} | finHouse`,
+        title: listing.title,
         description:
           listing.description || "Confira este imóvel no portal finHouse.",
+        alternates: {
+          canonical: `/?id=${encodeURIComponent(id)}`,
+        },
         openGraph: {
           title: listing.title,
           description: listing.description,
@@ -46,9 +49,15 @@ export async function generateMetadata(
   }
 
   return {
-    title: "finHouse | Leilões de Imóveis em SP, Imóveis e Financiamento",
+    title: {
+      absolute:
+        "finHouse | Leilões com IA, Gestão Short & Long Stays e Crédito Imobiliário",
+    },
     description:
-      "Encontre imóveis em leilão em São Paulo com 30% a 60% de desconto, imóveis selecionados e simulação de financiamento bancário na finHouse.",
+      "Ecossistema imobiliário em São Paulo: leilões de imóveis com IA, gestão Short Stays (Airbnb) e Long Stays, imóveis selecionados e financiamento imobiliário.",
+    alternates: {
+      canonical: "/",
+    },
   };
 }
 
@@ -64,10 +73,5 @@ export default async function Page({ searchParams }: Props) {
     );
   }
 
-  // Opção B: Home abre diretamente no explorador unificado de Leilões em SP
-  return (
-    <Suspense fallback={null}>
-      <LeilaoComIaPage />
-    </Suspense>
-  );
+  return <InstitutionalHome />;
 }
