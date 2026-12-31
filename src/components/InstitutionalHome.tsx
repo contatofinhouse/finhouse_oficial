@@ -11,9 +11,6 @@ import {
   KeyRound,
   Handshake,
   ArrowRight,
-  ShieldCheck,
-  MapPin,
-  Sparkles,
 } from "lucide-react";
 
 const SP_QUICK_CITIES = [
@@ -41,11 +38,6 @@ export default function InstitutionalHome() {
         <section className="bg-white border-b border-[#E2E8F0]">
           <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-14 sm:py-20 lg:py-24">
             <div className="max-w-3xl space-y-5">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F1F5F9] border border-[#E2E8F0] text-[11px] font-semibold uppercase tracking-wider text-[#0F2744]">
-                <MapPin className="w-3.5 h-3.5" />
-                <span>Av. Brigadeiro Faria Lima · São Paulo, SP</span>
-              </div>
-
               <h1 className="text-3xl sm:text-5xl font-bold tracking-[-0.03em] text-[#0F172A] leading-[1.1]">
                 Inteligência e gestão imobiliária completa em São Paulo
               </h1>
@@ -63,7 +55,6 @@ export default function InstitutionalHome() {
                   href="/leilaocom-ia"
                   className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#0F2744] hover:bg-[#0A1B30] text-white text-sm font-bold shadow-xs transition-colors"
                 >
-                  <Sparkles className="w-4 h-4" />
                   <span>Explorar Leilões em SP com IA</span>
                 </Link>
                 <Link
@@ -296,43 +287,6 @@ export default function InstitutionalHome() {
                   Leilões em {city.label}
                 </Link>
               ))}
-            </div>
-          </div>
-        </section>
-
-        {/* INSTITUCIONAL / CONFIANÇA */}
-        <section className="max-w-[1200px] mx-auto px-4 sm:px-6 py-12 sm:py-16">
-          <div className="bg-[#0F2744] text-white rounded-3xl p-7 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            <div className="space-y-3 max-w-2xl">
-              <div className="inline-flex items-center gap-2 text-xs font-semibold text-emerald-300">
-                <ShieldCheck className="w-4 h-4" />
-                <span>Transparência institucional · CNPJ 60.806.192/0001-50</span>
-              </div>
-              <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.02em]">
-                Sediada na Av. Brigadeiro Faria Lima, 1811 — Sala 1119, São Paulo/SP
-              </h2>
-              <p className="text-sm text-slate-200 leading-relaxed">
-                Atuamos com transparência na análise de dados de leilões,
-                correspondência bancária e gestão patrimonial Short e Long Stays.
-                Fale diretamente com nossa equipe para tirar dúvidas sobre seu
-                imóvel ou investimento.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-3 shrink-0">
-              <Link
-                href="/anunciar"
-                className="px-5 py-3 rounded-xl bg-white hover:bg-slate-100 text-[#0F2744] text-sm font-bold transition-colors"
-              >
-                Anunciar imóvel grátis
-              </Link>
-              <a
-                href="https://wa.me/5511955842951"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-5 py-3 rounded-xl border border-white/25 hover:bg-white/10 text-white text-sm font-semibold transition-colors"
-              >
-                Falar no WhatsApp
-              </a>
             </div>
           </div>
         </section>

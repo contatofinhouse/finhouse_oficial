@@ -3,7 +3,7 @@ import { loadDailySnapshot } from "@/lib/leiloes-service";
 import { buildLotSlug, slugifyTerm } from "@/lib/leiloes-utils";
 import { SP_PRIORITY_CITIES } from "@/components/seo/SpRegionalSeoView";
 
-export const revalidate = 3600;
+export const dynamic = "force-dynamic";
 
 const BASE_URL = "https://www.finhousebr.com.br";
 
