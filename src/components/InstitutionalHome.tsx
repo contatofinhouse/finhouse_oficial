@@ -66,6 +66,42 @@ export default function InstitutionalHome() {
                 </Link>
               </div>
             </div>
+
+            {/* Prova social com números reais da operação */}
+            <div className="mt-10 pt-8 border-t border-[#E2E8F0] grid grid-cols-2 lg:grid-cols-4 gap-6">
+              <div>
+                <div className="text-2xl sm:text-3xl font-bold text-[#0F172A] tabular-nums">
+                  4,92 / 5,0
+                </div>
+                <div className="text-xs sm:text-sm text-[#475569] mt-0.5">
+                  Nota Superhost nas plataformas
+                </div>
+              </div>
+              <div>
+                <div className="text-2xl sm:text-3xl font-bold text-[#0F172A] tabular-nums">
+                  +200
+                </div>
+                <div className="text-xs sm:text-sm text-[#475569] mt-0.5">
+                  Avaliações reais de hóspedes
+                </div>
+              </div>
+              <div>
+                <div className="text-2xl sm:text-3xl font-bold text-[#0F172A] tabular-nums">
+                  79,5%
+                </div>
+                <div className="text-xs sm:text-sm text-[#475569] mt-0.5">
+                  Ocupação média no Copan (SP)
+                </div>
+              </div>
+              <div>
+                <div className="text-2xl sm:text-3xl font-bold text-[#0F172A] tabular-nums">
+                  500+
+                </div>
+                <div className="text-xs sm:text-sm text-[#475569] mt-0.5">
+                  Imóveis em leilão monitorados em SP
+                </div>
+              </div>
+            </div>
           </div>
         </section>
 
