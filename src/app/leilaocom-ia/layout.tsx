@@ -4,9 +4,6 @@ export const metadata: Metadata = {
   title: "Leilão de Imóveis em SP com IA — Mapa Interativo e Análise de Edital",
   description:
     "Explore no mapa mais de 500 imóveis em leilão judicial e extrajudicial no Estado de São Paulo (Mega Leilões, Portal Zuk, Superbid e Sold). Calcule o Lance Teto e teste 15 dias grátis o Módulo Premium.",
-  alternates: {
-    canonical: "/leilaocom-ia",
-  },
   openGraph: {
     title: "Leilão de Imóveis em SP com IA | finHouse",
     description:

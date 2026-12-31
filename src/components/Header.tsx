@@ -8,7 +8,9 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Menu, X, User } from "lucide-react";
 
 const NAV_ITEMS = [
-  { label: "Leilões", href: "/" },
+  { label: "Leilões IA", href: "/leilaocom-ia" },
+  { label: "Short Stays", href: "/short-stays" },
+  { label: "Long Stays", href: "/long-stays" },
   { label: "Imóveis", href: "/imoveis" },
   { label: "Financiamento", href: "/financiamento" },
   { label: "Parcerias", href: "/parcerias" },
@@ -27,9 +29,6 @@ export default function Header() {
   }, []);
 
   const isActive = (href: string) => {
-    if (href === "/") {
-      return pathname === "/" || pathname.startsWith("/leilaocom-ia");
-    }
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 

@@ -150,6 +150,31 @@ export function slugifyTerm(val: string): string {
 }
 
 /**
+ * Gera slug SEO limpo e determinístico para a página individual de um lote de leilão.
+ */
+export function buildLotSlug(lot: {
+  id: string;
+  code?: string;
+  title?: string;
+  city?: string;
+}): string {
+  const titlePart = slugifyTerm(lot.title || "imovel-leilao")
+    .split("-")
+    .slice(0, 7)
+    .join("-");
+  const cityPart = slugifyTerm(lot.city || "sp");
+  const idPart = slugifyTerm(lot.id);
+  const codePart = slugifyTerm(lot.code || "");
+  const parts = [
+    titlePart,
+    cityPart && !titlePart.includes(cityPart) ? cityPart : "",
+    codePart && codePart !== idPart && !idPart.includes(codePart) ? codePart : "",
+    idPart,
+  ].filter(Boolean);
+  return parts.join("-");
+}
+
+/**
  * Adiciona parâmetros UTM da finHouse (finhousebr.com.br) em links HTML externos de leiloeiros,
  * preservando intactas URLs de PDFs ou links assinados (CloudFront / S3).
  */

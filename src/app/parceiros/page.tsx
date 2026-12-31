@@ -174,10 +174,10 @@ function PartnerForm() {
                             Programa de Parceiros
                         </span>
                     </div>
-                    <h1 className="text-[28px] md:text-[36px] font-black text-[#222] leading-tight tracking-[-0.02em] mb-3">
+                    <h2 className="text-[28px] md:text-[36px] font-black text-[#222] leading-tight tracking-[-0.02em] mb-3">
                         Cadastre-se como{" "}
                         <span className="text-amber-500">Corretor Parceiro</span>
-                    </h1>
+                    </h2>
                     <p className="text-[16px] text-[#717171] leading-relaxed">
                         Receba leads qualificados de imóveis captados pela FinHouse. Você
                         faz as visitas, negocia e fecha — ficando com{" "}

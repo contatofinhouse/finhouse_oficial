@@ -24,10 +24,12 @@ export default function Footer() {
                         <h4 className="text-[14px] font-semibold text-[#222] mb-4">Navegação</h4>
                         <ul className="space-y-2.5">
                             {[
-                                { label: "Leilões em SP", href: "/" },
+                                { label: "Início", href: "/" },
+                                { label: "Leilões em SP com IA", href: "/leilaocom-ia" },
+                                { label: "Gestão Short Stays", href: "/short-stays" },
+                                { label: "Gestão Long Stays", href: "/long-stays" },
                                 { label: "Imóveis", href: "/imoveis" },
                                 { label: "Financiamento", href: "/financiamento" },
-                                { label: "Long Stays Manager", href: "/long-stays" },
                                 { label: "Parcerias para Leiloeiros", href: "/parcerias" },
                                 { label: "Corretores e Indicação", href: "/parceiros" },
                                 { label: "Painel do Corretor", href: "/login" },
@@ -56,6 +58,10 @@ export default function Footer() {
                                     @finhouse_oficial
                                 </a>
                             </li>
+                            <li className="text-[13px] text-[#717171] leading-snug">
+                                Av. Brigadeiro Faria Lima, 1811<br />
+                                Sala 1119 · São Paulo, SP
+                            </li>
                             <li className="pt-1">
                                 <Link href="/parcerias" className="text-[13px] font-semibold text-[#0F2744] hover:underline">
                                     Seja um Leiloeiro Parceiro →
@@ -71,7 +77,7 @@ export default function Footer() {
                                 { label: "Segurança e LGPD", href: "/lgpd" },
                             ].map((l) => (
                                 <li key={l.label}>
-                                    <a href={l.href} className="text-[14px] text-[#717171] hover:text-[#222] transition-colors">{l.label}</a>
+                                    <Link href={l.href} className="text-[14px] text-[#717171] hover:text-[#222] transition-colors">{l.label}</Link>
                                 </li>
                             ))}
                         </ul>
@@ -81,14 +87,14 @@ export default function Footer() {
                 <div className="border-t border-[#ebebeb] pt-8 flex flex-col items-center gap-4">
                     <div className="max-w-3xl text-center space-y-2">
                         <p className="text-[12px] text-[#8a8a8a] leading-relaxed">
-                            finHouse · CNPJ: 60.806.192/0001-50<br />
-                            A finHouse é um correspondente bancário e plataforma de inteligência imobiliária, não sendo uma instituição financeira ou leiloeiro oficial.
+                            finHouse · CNPJ: 60.806.192/0001-50 · Av. Brigadeiro Faria Lima, 1811, Sala 1119 — São Paulo/SP<br />
+                            A finHouse é um correspondente bancário e plataforma de inteligência e gestão imobiliária, não sendo uma instituição financeira ou leiloeiro oficial.
                         </p>
                         <p className="text-[11px] text-[#9a9a9a] leading-relaxed">
                             <strong>Aviso importante e prevenção a fraudes:</strong> Os dados, valores, datas e análises de leilões são automatizados e passíveis de erro ou atualização. Verifique sempre o edital e a página oficial do leiloeiro antes de efetuar cadastro ou ofertar qualquer lance. Certifique-se da autenticidade do site e do registro oficial do leiloeiro na Junta Comercial (JUCESP) para evitar fraudes.
                         </p>
                     </div>
-                    <p className="text-[11px] text-[#ddd] font-medium tracking-widest lowercase underline decoration-[#eee] underline-offset-4">© {new Date().getFullYear()} finHouse · vende melhor.</p>
+                    <p className="text-[11px] text-[#9a9a9a] font-medium tracking-widest lowercase underline decoration-[#ddd] underline-offset-4">© {new Date().getFullYear()} finHouse · vende e aluga melhor.</p>
                 </div>
             </div>
         </footer>

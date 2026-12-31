@@ -5,9 +5,12 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 
 export const metadata: Metadata = {
-  title: "Parcerias para Leiloeiros | finHouse",
+  title: "Parcerias para Leiloeiros",
   description:
     "Destaque seus lotes de imóveis em leilão para investidores qualificados em São Paulo. Integração oficial, lotes em destaque e financiamento integrado via finHouse.",
+  alternates: {
+    canonical: "/parcerias",
+  },
 };
 
 const WA_HREF =
