@@ -408,7 +408,7 @@ export default function CreditoCltClient() {
           </div>
         </section>
 
-        {/* SEÇÃO B2B: PARA RHs & INTEGRAÇÃO TALENTPASS */}
+        {/* SEÇÃO B2B: PARA RHs & PRODUTO COMPLETO TALENTPASS */}
         <section
           id="para-rhs"
           className="bg-white border-t border-b border-[#E2E8F0]"
@@ -426,7 +426,7 @@ export default function CreditoCltClient() {
                 <p className="text-sm sm:text-base text-[#475569] leading-relaxed">
                   Colaboradores pressionados por juros de cartão e cheque especial
                   pedem mais adiantamentos salariais e têm maior risco de
-                  rotatividade. Em parceria com a{" "}
+                  rotatividade. No nosso produto completo para RHs, a{" "}
                   <strong>TalentPass</strong>, conectamos educação financeira,
                   adequação à <strong>nova NR-1 (Lei 14.831/24)</strong> e acesso
                   responsável ao Crédito CLT — sem custo e sem risco para o CNPJ.
@@ -453,7 +453,7 @@ export default function CreditoCltClient() {
                     Quer ativar este benefício na sua empresa?
                   </h3>
                   <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
-                    Conheça a plataforma corporativa de bem-estar financeiro e
+                    Conheça nosso produto completo de bem-estar financeiro e
                     NR-1 para RHs na <strong>TalentPass</strong> ou fale direto
                     com nossa equipe para gerar o link exclusivo da sua empresa.
                   </p>
@@ -464,7 +464,7 @@ export default function CreditoCltClient() {
                       rel="noopener noreferrer"
                       className="w-full px-4 py-3 rounded-xl bg-[#0F2744] hover:bg-[#0A1B30] text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors"
                     >
-                      <span>Conhecer a TalentPass para RH</span>
+                      <span>Conhecer a TalentPass</span>
                       <ExternalLink className="w-4 h-4" />
                     </a>
                     <a

@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Crédito CLT — Simulador de Margem e Troca de Dívida | finHouse",
     description:
-      "Simule em 30 segundos sua margem consignável CLT com sigilo 100% LGPD. Solução também integrada para RHs via TalentPass.",
+      "Simule em 30 segundos sua margem consignável CLT com sigilo 100% LGPD. Conheça também nosso produto completo para RHs (TalentPass).",
     url: "https://www.finhousebr.com.br/credito-clt",
     siteName: "finHouse",
     locale: "pt_BR",
