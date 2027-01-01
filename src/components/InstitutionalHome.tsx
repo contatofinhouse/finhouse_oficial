@@ -220,11 +220,8 @@ export default function InstitutionalHome() {
               </span>
             </Link>
 
-            {/* 4. Financiamento Imobiliário */}
-            <Link
-              href="/financiamento"
-              className="group bg-white rounded-2xl border border-[#E2E8F0] hover:border-[#0F2744]/40 p-6 shadow-2xs hover:shadow-md transition-all flex flex-col justify-between gap-5"
-            >
+            {/* 4. Financiamento Imobiliário & Crédito CLT */}
+            <div className="group bg-white rounded-2xl border border-[#E2E8F0] hover:border-[#0F2744]/40 p-6 shadow-2xs hover:shadow-md transition-all flex flex-col justify-between gap-5">
               <div className="space-y-3">
                 <div className="w-10 h-10 rounded-xl bg-emerald-700 text-white flex items-center justify-center">
                   <Landmark className="w-5 h-5" />
@@ -234,20 +231,32 @@ export default function InstitutionalHome() {
                     Correspondente bancário
                   </div>
                   <h3 className="text-lg font-bold text-[#0F172A] mt-0.5">
-                    Financiamento Imobiliário
+                    Financiamento &amp; Crédito CLT
                   </h3>
                 </div>
                 <p className="text-sm text-[#475569] leading-relaxed">
-                  Simule e aprove sua carta de crédito no Itaú, Bradesco,
-                  Santander e Caixa para imóveis tradicionais ou leilões
-                  extrajudiciais financiáveis.
+                  Simule carta de crédito imobiliário (Itaú, Bradesco, Santander
+                  e Caixa) ou consignado privado CLT com sigilo LGPD e canal
+                  para RHs.
                 </p>
               </div>
-              <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0F2744] group-hover:translate-x-0.5 transition-transform">
-                Simular parcelas
-                <ArrowRight className="w-4 h-4" />
-              </span>
-            </Link>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <Link
+                  href="/financiamento"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0F2744] hover:underline"
+                >
+                  Simular financiamento
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+                <Link
+                  href="/credito-clt"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 hover:underline"
+                >
+                  Crédito CLT
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+              </div>
+            </div>
 
             {/* 5. Imóveis & Anúncios */}
             <Link

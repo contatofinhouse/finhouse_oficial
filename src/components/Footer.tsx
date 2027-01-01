@@ -30,6 +30,7 @@ export default function Footer() {
                                 { label: "Gestão Long Stays", href: "/long-stays" },
                                 { label: "Imóveis", href: "/imoveis" },
                                 { label: "Financiamento", href: "/financiamento" },
+                                { label: "Crédito CLT", href: "/credito-clt" },
                                 { label: "Parcerias para Leiloeiros", href: "/parcerias" },
                                 { label: "Corretores e Indicação", href: "/parceiros" },
                                 { label: "Painel do Corretor", href: "/login" },
