@@ -72,8 +72,8 @@ export default function InstitutionalHome() {
               <div className="lg:col-span-5">
                 <div className="relative aspect-[4/3] w-full rounded-3xl overflow-hidden border border-[#E2E8F0] shadow-sm bg-slate-100">
                   <Image
-                    src="/short-stays/hero-apartment.jpg"
-                    alt="Apartamento moderno em São Paulo sob gestão da finHouse"
+                    src="/home-hero-lifestyle.jpg"
+                    alt="Casal em apartamento iluminado em São Paulo"
                     fill
                     priority
                     sizes="(max-width: 1024px) 100vw, 480px"

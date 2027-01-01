@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import WhatsAppFab from "@/components/WhatsAppFab";
@@ -362,49 +363,67 @@ export default function CreditoCltClient() {
         </section>
 
         {/* COMO FUNCIONA (3 PASSOS) */}
-        <section className="max-w-[1200px] mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-8">
-          <div className="space-y-1.5">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[#0F3B78]">
-              Simples e transparente
-            </div>
-            <h2 className="text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-[#0F172A]">
-              Como funciona em 3 passos
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {[
-              {
-                step: "01",
-                title: "Simule em 30 segundos",
-                desc: "Escolha seu salário aproximado, valor desejado e prazo. Nenhum documento ou CPF é exigido nesta página.",
-              },
-              {
-                step: "02",
-                title: "Conferência no WhatsApp",
-                desc: "Nossa equipe verifica as opções nos bancos parceiros e a margem real vinculada ao seu CLT (CTPS Digital / eSocial).",
-              },
-              {
-                step: "03",
-                title: "Assinatura direto no banco",
-                desc: "Se você aprovar a proposta e o CET, assina digitalmente no ambiente oficial do banco e recebe na sua conta.",
-              },
-            ].map((item) => (
-              <div
-                key={item.step}
-                className="bg-white rounded-2xl border border-[#E2E8F0] p-6 space-y-2.5"
-              >
-                <div className="text-xs font-bold text-[#0F3B78] tracking-wider">
-                  PASSO {item.step}
-                </div>
-                <h3 className="text-base font-bold text-[#0F172A]">
-                  {item.title}
-                </h3>
-                <p className="text-sm text-[#475569] leading-relaxed">
-                  {item.desc}
-                </p>
+        <section className="max-w-[1200px] mx-auto px-4 sm:px-6 py-12 sm:py-16">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+            <div className="lg:col-span-5">
+              <div className="relative aspect-[4/3] w-full rounded-3xl overflow-hidden border border-[#E2E8F0] shadow-xs bg-slate-100">
+                <Image
+                  src="/credito-clt-lifestyle.jpg"
+                  alt="Profissional organizando o orçamento no celular com tranquilidade"
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 460px"
+                  className="object-cover"
+                />
               </div>
-            ))}
+            </div>
+
+            <div className="lg:col-span-7 space-y-6">
+              <div className="space-y-1.5">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-[#0F3B78]">
+                  Simples e transparente
+                </div>
+                <h2 className="text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-[#0F172A]">
+                  Como funciona em 3 passos
+                </h2>
+              </div>
+
+              <div className="space-y-3.5">
+                {[
+                  {
+                    step: "01",
+                    title: "Simule em 30 segundos",
+                    desc: "Escolha seu salário aproximado, valor desejado e prazo. Nenhum documento ou CPF é exigido nesta página.",
+                  },
+                  {
+                    step: "02",
+                    title: "Conferência no WhatsApp",
+                    desc: "Nossa equipe verifica as opções nos bancos parceiros e a margem real vinculada ao seu CLT (CTPS Digital / eSocial).",
+                  },
+                  {
+                    step: "03",
+                    title: "Assinatura direto no banco",
+                    desc: "Se você aprovar a proposta e o CET, assina digitalmente no ambiente oficial do banco e recebe na sua conta.",
+                  },
+                ].map((item) => (
+                  <div
+                    key={item.step}
+                    className="bg-white rounded-2xl border border-[#E2E8F0] p-5 flex items-start gap-4"
+                  >
+                    <div className="text-xs font-bold text-[#0F3B78] bg-[#F1F5F9] px-2.5 py-1 rounded-lg shrink-0">
+                      {item.step}
+                    </div>
+                    <div className="space-y-1">
+                      <h3 className="text-base font-bold text-[#0F172A]">
+                        {item.title}
+                      </h3>
+                      <p className="text-sm text-[#475569] leading-relaxed">
+                        {item.desc}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </section>
 
