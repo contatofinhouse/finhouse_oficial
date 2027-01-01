@@ -1,6 +1,7 @@
-import { put, list } from "@vercel/blob";
 import fs from "fs/promises";
 import path from "path";
+import { supabase } from "@/lib/supabase";
+import { getSupabaseAdmin } from "@/lib/supabase-admin";
 
 export interface ScrapedAuctionLot {
   id: string;
@@ -2257,38 +2258,54 @@ export async function runDailyScrape(uf = "sp"): Promise<ScrapedAuctionLot[]> {
 const LOCAL_STORAGE_DIR = path.join(process.cwd(), ".next", "cache", "leiloes");
 
 /**
- * Salva o Snapshot no Vercel Blob (se disponível), em arquivo local e em memória
+ * Salva o Snapshot no Supabase (tabela auction_snapshots), em arquivo local e em memória
  */
 export async function saveDailySnapshot(
   uf: string,
   lots: ScrapedAuctionLot[]
 ): Promise<DailySnapshot> {
   const now = Date.now();
+  const normalizedUf = uf.toUpperCase();
   const snapshot: DailySnapshot = {
     version: SNAPSHOT_VERSION,
     timestamp: now,
     updatedAt: new Date(now).toLocaleDateString("pt-BR"),
     count: lots.length,
-    uf: uf.toUpperCase(),
+    uf: normalizedUf,
     lots,
   };
 
   // 1. Atualiza memória RAM
   inMemorySnapshot = snapshot;
 
-  // 2. Tenta salvar no Vercel Blob se o token estiver configurado
-  if (process.env.BLOB_READ_WRITE_TOKEN) {
+  // 2. Persiste no Supabase (Postgres) usando Service Role Key
+  const supabaseAdmin = getSupabaseAdmin();
+  if (supabaseAdmin) {
     try {
-      await put(`leiloes/${uf.toLowerCase()}_latest.json`, JSON.stringify(snapshot), {
-        access: "private",
-        addRandomSuffix: false,
-        allowOverwrite: true,
-        contentType: "application/json",
-      });
-      console.log(`[Storage] Snapshot salvo com sucesso no Vercel Blob (${lots.length} lotes).`);
+      const { error } = await supabaseAdmin
+        .from("auction_snapshots")
+        .upsert(
+          {
+            uf: normalizedUf,
+            version: SNAPSHOT_VERSION,
+            timestamp: now,
+            updated_at: snapshot.updatedAt,
+            count: lots.length,
+            lots,
+            updated_at_ts: new Date(now).toISOString(),
+          },
+          { onConflict: "uf" }
+        );
+      if (error) {
+        console.warn("[Storage] Aviso ao gravar snapshot no Supabase:", error.message);
+      } else {
+        console.log(`[Storage] Snapshot salvo com sucesso no Supabase (${lots.length} lotes).`);
+      }
     } catch (err) {
-      console.warn("[Storage] Aviso ao gravar no Vercel Blob:", err);
+      console.warn("[Storage] Aviso ao gravar no Supabase:", err);
     }
+  } else {
+    console.warn("[Storage] SUPABASE_SERVICE_ROLE_KEY ausente; snapshot salvo apenas em memória/disco.");
   }
 
   // 3. Salva em disco local como garantia/fallback
@@ -2366,40 +2383,52 @@ function pruneExpiredLots(snapshot: DailySnapshot): DailySnapshot {
  */
 export async function loadDailySnapshot(uf = "sp"): Promise<DailySnapshot | null> {
   const now = Date.now();
+  const normalizedUf = uf.toUpperCase();
 
   // 1. Tenta carregar da memória RAM
   if (
     inMemorySnapshot &&
+    inMemorySnapshot.uf === normalizedUf &&
     inMemorySnapshot.version === SNAPSHOT_VERSION &&
     now - inMemorySnapshot.timestamp < DAILY_TTL_MS
   ) {
     return pruneExpiredLots(inMemorySnapshot);
   }
 
-  // 2. Tenta ler do Vercel Blob
-  if (process.env.BLOB_READ_WRITE_TOKEN) {
-    try {
-      const { blobs } = await list({ prefix: `leiloes/${uf.toLowerCase()}_latest.json` });
-      const targetBlob = blobs[0];
-      const blobUrl = targetBlob?.downloadUrl || targetBlob?.url;
-      if (blobUrl) {
-        const res = await fetch(blobUrl, {
-          cache: "no-store",
-          headers: {
-            Authorization: `Bearer ${process.env.BLOB_READ_WRITE_TOKEN}`,
-          },
-        });
-        if (res.ok) {
-          const data: DailySnapshot = await res.json();
-          if (data && data.version === SNAPSHOT_VERSION && now - data.timestamp < DAILY_TTL_MS) {
-            inMemorySnapshot = pruneExpiredLots(data);
-            return inMemorySnapshot;
-          }
-        }
+  // 2. Tenta ler do Supabase (consulta direta por chave primária uf)
+  try {
+    const reader = getSupabaseAdmin() || supabase;
+    const { data, error } = await reader
+      .from("auction_snapshots")
+      .select("uf, version, timestamp, updated_at, count, lots")
+      .eq("uf", normalizedUf)
+      .maybeSingle();
+
+    if (error) {
+      console.warn("[Storage] Aviso ao ler snapshot do Supabase:", error.message);
+    } else if (data) {
+      const ts = Number(data.timestamp);
+      const lots = Array.isArray(data.lots) ? (data.lots as ScrapedAuctionLot[]) : [];
+      if (
+        data.version === SNAPSHOT_VERSION &&
+        Number.isFinite(ts) &&
+        now - ts < DAILY_TTL_MS &&
+        lots.length > 0
+      ) {
+        const snapshot: DailySnapshot = {
+          version: data.version,
+          timestamp: ts,
+          updatedAt: data.updated_at,
+          count: lots.length,
+          uf: data.uf,
+          lots,
+        };
+        inMemorySnapshot = pruneExpiredLots(snapshot);
+        return inMemorySnapshot;
       }
-    } catch (err) {
-      console.warn("[Storage] Aviso ao carregar do Vercel Blob:", err);
     }
+  } catch (err) {
+    console.warn("[Storage] Aviso ao carregar do Supabase:", err);
   }
 
   // 3. Tenta carregar do disco local

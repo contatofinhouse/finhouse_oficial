@@ -15,7 +15,7 @@ export async function GET(req: Request) {
     const { searchParams } = new URL(req.url);
     const uf = (searchParams.get("uf") || "sp").toLowerCase();
 
-    // 1. Tenta carregar o snapshot diário pré-processado (Vercel Blob / Disco / Memória)
+    // 1. Tenta carregar o snapshot diário pré-processado (Supabase / Disco / Memória)
     const existing = await loadDailySnapshot(uf);
     if (existing && existing.lots.length > 0) {
       return NextResponse.json({
